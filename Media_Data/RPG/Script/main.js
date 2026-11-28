@@ -15,12 +15,17 @@ async function loadData(){
  for(const k of["actors","items","skills","enemies","troops"])DB[k]=await j("Data/"+k+".json");
  try{DB.quests=await j("Data/quests.json")}catch(e){DB.quests=SYS.quests||{}} /* facultatif */
  MAPS={};setLoad(.2,"Chargement des cartes…");await Promise.all(SYS.maps.map(async id=>{MAPS[id]=await j("Map/"+id+".json")}));
- for(const id in MAPS){const m=MAPS[id];m.w=Array.from(m.ground[0]).length;m.h=m.ground.length}}
-function assetList(){const s=new Set(["System/Window","System/IconSet","System/GameOver",SYS.titleBg]);if(SYS.end&&SYS.end.bg)s.add(SYS.end.bg);
+ migrateData();if(SYS.title)document.title=SYS.title;for(const id in MAPS){const m=MAPS[id];m.w=Array.from(m.ground[0]).length;m.h=m.ground.length}}
+/* Mise à jour automatique des données d'une ancienne version : on garde le contenu et on ajoute seulement les nouveautés (valeurs par défaut). */
+const DATA_VER=2;
+function migrateData(){const d={titleFg:"",titleFgMode:"stretch",full:0};for(const k in d)if(SYS[k]===undefined)SYS[k]=d[k];
+ for(const id in MAPS){const m=MAPS[id];if(!m.layers&&m.objects){m.layers=[{n:"Couche objet 1",rows:m.objects}]}if(!m.layers)m.layers=[];m.events=m.events||[];for(const e of m.events)e.pages=e.pages||[{c:[]}]}
+ SYS.ver=DATA_VER}
+function assetList(){const s=new Set(["System/Window","System/IconSet","System/GameOver",SYS.titleBg]);if(SYS.titleFg)s.add(SYS.titleFg);if(SYS.end&&SYS.end.bg)s.add(SYS.end.bg);
  SYS.sheets.forEach(x=>s.add("Tilesets/"+x));
  for(const a of Object.values(DB.actors)){s.add("Characters/"+a.ch[0]);s.add("Faces/"+a.face[0])}
  for(const e of Object.values(DB.enemies))s.add("Battlers/"+e.img);
- for(const m of Object.values(MAPS)){(m.bb||["Grassland","Grassland"]).forEach((b,i)=>s.add("Battlebacks"+(i+1)+"/"+b));for(const ev of m.events)for(const p of ev.pages||[])if(p.s)s.add("Characters/"+p.s[0])}
+ for(const m of Object.values(MAPS)){if(m.par&&m.par.i)s.add("Parallaxes/"+m.par.i);(m.bb||["Grassland","Grassland"]).forEach((b,i)=>s.add("Battlebacks"+(i+1)+"/"+b));for(const ev of m.events)for(const p of ev.pages||[])if(p.s)s.add("Characters/"+p.s[0])}
  for(const k of Object.values(DB.skills))if(k.ani)s.add("Animations/"+k.ani);
  return[...s]}
 async function startGame(load){await fadeTo(1,300);if(!load)newState();scene="map";loadMap(S.map,S.x,S.y,S.dir);await fadeTo(0,500)}
@@ -35,14 +40,17 @@ async function gameOver(){bgm(null);me("Gameover1");await fadeTo(1,600);scene="o
 function cover(m,zoom=1){const s=Math.max(VW/m.naturalWidth,VH/m.naturalHeight)*zoom;g.drawImage(m,(VW-m.naturalWidth*s)/2,(VH-m.naturalHeight*s)/2,m.naturalWidth*s,m.naturalHeight*s)}
 function ui(f){g.save();g.translate(UX,UY);OX=UX;OY=UY;try{f()}finally{OX=OY=0;g.restore()}}
 
+/* Image « par-dessus » (dossier Titles2 : cadres, bordures, transparence) ajustée à l'écran : étirée (bordures collées aux bords), ou contenue / couvrante */
+function drawFg(){if(!SYS.titleFg)return;const m=img(SYS.titleFg);if(!ok(m))return;const md=SYS.titleFgMode||"stretch";
+ if(md=="cover")cover(m,1);else if(md=="contain"){const s=Math.min(VW/m.naturalWidth,VH/m.naturalHeight);g.drawImage(m,(VW-m.naturalWidth*s)/2,(VH-m.naturalHeight*s)/2,m.naturalWidth*s,m.naturalHeight*s)}else g.drawImage(m,0,0,VW,VH)}
 function drawTitle(){const m=img(SYS.titleBg),t=performance.now()/1000;
  if(ok(m))cover(m,1.05+.02*Math.sin(t/4));
- const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,"rgba(0,0,10,.6)");gr.addColorStop(.5,"rgba(0,0,10,.1)");gr.addColorStop(1,"rgba(0,0,10,.85)");g.fillStyle=gr;g.fillRect(0,0,VW,VH);
+ const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,"rgba(0,0,10,.6)");gr.addColorStop(.5,"rgba(0,0,10,.1)");gr.addColorStop(1,"rgba(0,0,10,.85)");g.fillStyle=gr;g.fillRect(0,0,VW,VH);drawFg();
  ui(()=>{g.font="48px VLG,sans-serif";g.textAlign="center";g.textBaseline="top";g.lineJoin="round";g.lineWidth=7;g.strokeStyle="rgba(0,0,0,.85)";g.strokeText(SYS.title,W/2,90);
   const tg=g.createLinearGradient(0,90,0,145);tg.addColorStop(0,"#fff");tg.addColorStop(1,"#ffd27a");g.fillStyle=tg;g.fillText(SYS.title,W/2,90);
   if(SYS.sub)tx(SYS.sub,W/2,150,"#cfe0ff",18,"center")})}
 function drawLoading(){const t=performance.now()/1000,m=SYS.titleBg&&img(SYS.titleBg);
- if(m&&ok(m)){cover(m,1.05);g.fillStyle="rgba(0,0,12,.62)";g.fillRect(0,0,VW,VH)}
+ if(m&&ok(m)){cover(m,1.05);g.fillStyle="rgba(0,0,12,.62)";g.fillRect(0,0,VW,VH);drawFg()}
  else{const gr=g.createRadialGradient(VW/2,VH*.4,10,VW/2,VH*.4,Math.max(VW,VH)*.7);gr.addColorStop(0,"#1b2a55");gr.addColorStop(1,"#05060f");g.fillStyle=gr;g.fillRect(0,0,VW,VH)}
  LOAD.p+=(LOAD.t-LOAD.p)*.1;if(LOAD.t-LOAD.p<.002)LOAD.p=LOAD.t;
  ui(()=>{const cx=W/2,done=LOAD.ready;
@@ -88,6 +96,8 @@ function loop(t){const dt=(t-last)/1000;last=t;poll();if(S&&(scene=="map"||scene
  try{await document.fonts.load("20px VLG")}catch(e){}
  setLoad(.03);
  try{await loadData()}catch(e){ERR=e;scene="error";return}
+ if(SYS.full&&ls.get("rpgcfg")==null)CFG.full=1;
+ preSE(["Cursor1","Decision1","Cancel1","Buzzer1","Damage1","Damage2","Item1","Coin","Up1","Teleport","Heal1","Equip1"]);preSE(Object.values(DB.skills).map(k=>k.se).filter(Boolean));
  const list=assetList();let d=0;setLoad(.3,"Chargement des images…");
  await Promise.all(list.map(s=>loadImg(s).then(()=>{d++;setLoad(.3+.7*d/list.length)})));
  setLoad(1,"Prêt !");while(LOAD.p<.995)await sleep(30);await sleep(250);

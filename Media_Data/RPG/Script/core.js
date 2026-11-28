@@ -40,15 +40,46 @@ const keyName=k=>({" ":"Espace",ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",Ar
 const PADN=["A","B","X","Y","LB","RB","LT","RT","Select","Start","L3","R3","↑","↓","←","→","Home"];
 const padName=i=>PADN[i]||("Bouton "+i),padList=a=>CFG.pad[a].map(padName).join(" / ");
 
-/* ---------- Audio (BGM / BGS / SE / ME + volume général) ---------- */
+/* ---------- Audio (BGM / BGS / SE / ME + volume général) ----------
+   Moteur Web Audio : les effets sonores (SE) et jingles (ME) sont décodés UNE fois puis rejoués à volonté (aucune limite de rejeu, latence minimale, adapté au mobile).
+   Les musiques (BGM / BGS) sont lues en flux. Repli automatique sur des balises <audio> réutilisées si Web Audio ou fetch ne sont pas disponibles (ex. double-clic sans serveur).
+   Formats essayés dans l'ordre : ogg, m4a, mp3, wav (iOS ancien : pas d'ogg -> m4a). */
 const vol=k=>CFG.master/100*CFG[k]/100;
 let bgmA=null,bgmN="",bgsA=null,bgsN="",duck=0;
-const loopA=(n,d)=>{const a=new Audio("Audio/"+d+"/"+n+".ogg");a.loop=true;a.play().catch(()=>{});return a};
-function applyVol(){if(bgmA)bgmA.volume=vol("bgm")*(duck?.25:1);if(bgsA)bgsA.volume=vol("bgs")*.8}
-function bgm(n){n=n||"";if(n===bgmN)return;bgmN=n;if(bgmA)bgmA.pause();bgmA=n?loopA(n,"BGM"):null;applyVol()}
-function bgs(n){n=n||"";if(n===bgsN)return;bgsN=n;if(bgsA)bgsA.pause();bgsA=n?loopA(n,"BGS"):null;applyVol()}
-function se(n){const a=new Audio("Audio/SE/"+n+".ogg");a.volume=vol("se");a.play().catch(()=>{})}
-function me(n){duck=1;applyVol();const a=new Audio("Audio/ME/"+n+".ogg");a.volume=vol("me");a.play().catch(()=>{});a.onended=()=>{duck=0;applyVol()}}
+const AEXT=["ogg","m4a","mp3","wav"];let aext=null;
+const AXC=window.AudioContext||window.webkitAudioContext;let AC=null,GM=null;const GS={},ABUF={},EPOOL={};let SEV=[];
+function actx(){if(!AC&&AXC){try{AC=new AXC({latencyHint:"interactive"});GM=AC.createGain();GM.connect(AC.destination);for(const k of["se","me"]){GS[k]=AC.createGain();GS[k].connect(GM)}applyVol()}catch(e){AC=null}}return AC}
+function audioResume(){const c=actx();if(c&&c.state!=="running"&&c.state!=="closed")c.resume().catch(()=>{})}
+const exts=()=>aext?[aext,...AEXT.filter(e=>e!==aext)]:AEXT;
+/* charge + décode un son (promesse mise en cache, y compris l'échec) ; ABD = tampons déjà décodés, prêts à jouer */
+const ABP={},ABD={};
+function audioBuf(dir,n){const key=dir+"/"+n;if(ABP[key])return ABP[key];
+ return ABP[key]=(async()=>{const c=actx();if(!c)return null;
+  for(const e of exts()){let r;try{r=await fetch("Audio/"+dir+"/"+n+"."+e)}catch(x){return null}
+   if(!r||!r.ok)continue;
+   try{const ab=await r.arrayBuffer(),buf=await new Promise((ok,ko)=>{const p=c.decodeAudioData(ab,ok,ko);if(p&&p.catch)p.catch(ko)});aext=e;ABD[key]=buf;return buf}catch(x){}}
+  return null})()}
+/* repli : balises <audio> réutilisées (jamais plus de 6 par son) */
+function elemPlay(dir,n,v,onend){const key=dir+"/"+n,pool=EPOOL[key]=EPOOL[key]||[];let a=pool.find(x=>x.ended||x.paused);
+ if(!a){if(pool.length>=6)a=pool[0];else{a=new Audio();a.preload="auto";a.dataset.ei=0;pool.push(a)}}
+ const tryExt=i=>{const l=exts();if(i>=l.length)return;a.onerror=()=>tryExt(i+1);a.src="Audio/"+dir+"/"+n+"."+l[i]};
+ if(!a.src||a.error)tryExt(0);a.onended=onend||null;a.volume=Math.min(1,Math.max(0,v));try{a.currentTime=0}catch(e){}a.play().catch(()=>{});return a}
+function loopA(n,d){const a=new Audio();a.loop=true;a.preload="auto";const tryExt=i=>{const l=exts();if(i>=l.length)return;a.onerror=()=>tryExt(i+1);a.src="Audio/"+d+"/"+n+"."+l[i];a.play().catch(()=>{})};tryExt(0);return a}
+function applyVol(){if(bgmA)bgmA.volume=Math.min(1,vol("bgm")*(duck?.25:1));if(bgsA)bgsA.volume=Math.min(1,vol("bgs")*.8);if(GM)GM.gain.value=1;if(GS.se)GS.se.gain.value=vol("se");if(GS.me)GS.me.gain.value=vol("me")}
+function bgm(n){n=n||"";if(n===bgmN)return;bgmN=n;if(bgmA){bgmA.pause();bgmA.removeAttribute("src");bgmA.load&&bgmA.load()}bgmA=n?loopA(n,"BGM"):null;applyVol()}
+function bgs(n){n=n||"";if(n===bgsN)return;bgsN=n;if(bgsA){bgsA.pause();bgsA.removeAttribute("src");bgsA.load&&bgsA.load()}bgsA=n?loopA(n,"BGS"):null;applyVol()}
+/* effet sonore : jamais bloqué ; plusieurs lectures simultanées du même son autorisées (limite globale 24 voix) */
+function se(n){if(!n)return;const c=actx();
+ if(c){audioResume();const b=ABD["SE/"+n];if(b){playBuf(b,"se");return}
+  const t0=performance.now();audioBuf("SE",n).then(buf=>{if(buf){if(performance.now()-t0<900)playBuf(buf,"se")}else elemPlay("SE",n,vol("se"))});return}
+ elemPlay("SE",n,vol("se"))}
+function playBuf(buf,bus,onend){const c=AC;if(SEV.length>=24){const o=SEV.shift();try{o.stop()}catch(e){}}
+ const s=c.createBufferSource();s.buffer=buf;s.connect(GS[bus]);s.onended=()=>{SEV=SEV.filter(x=>x!==s);onend&&onend()};SEV.push(s);s.start(0);return s}
+function me(n){if(!n)return;duck=1;applyVol();const end=()=>{duck=0;applyVol()};const c=actx();
+ if(c){audioResume();audioBuf("ME",n).then(buf=>{if(buf)playBuf(buf,"me",end);else elemPlay("ME",n,vol("me"),end)});return}
+ elemPlay("ME",n,vol("me"),end)}
+/* précharge (décode) une liste de sons en tâche de fond : le premier rejeu est alors instantané */
+function preSE(list,dir="SE"){if(!actx())return;for(const n of list)if(n)audioBuf(dir,n)}
 
 /* ---------- Entrées ---------- */
 let capture=null,TAP=null,WHEEL=0,DRAGY=0,PD=null,PM=null,ANY=0,padMode=false,PADB=new Set(),RSC=0,touchMode=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
@@ -56,11 +87,12 @@ const held={},lat={},buf={},gpS={},tS={},cur={},trg={},cnt={},DIRS=["up","down",
 const goFull=()=>{const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen().catch(()=>{})};
 const setFull=on=>{CFG.full=on?1:0;if(on)goFull();else if(document.fullscreenElement)document.exitFullscreen()};
 document.addEventListener("fullscreenchange",()=>{CFG.full=document.fullscreenElement?1:0;fit()});
-const unlock=()=>{if(bgmA&&bgmA.paused)bgmA.play().catch(()=>{});if(bgsA&&bgsA.paused)bgsA.play().catch(()=>{});if(CFG.full&&!document.fullscreenElement)goFull()};
+const unlock=()=>{audioResume();if(bgmA&&bgmA.paused)bgmA.play().catch(()=>{});if(bgsA&&bgsA.paused)bgsA.play().catch(()=>{});if(CFG.full&&!document.fullscreenElement)goFull()};
 const norm=k=>k.length==1?k.toLowerCase():k;
 addEventListener("keydown",e=>{padMode=false;ANY=1;if(capture){e.preventDefault();capture(norm(e.key));return}const k=KM[norm(e.key)];if(k){held[k]=1;lat[k]=1;e.preventDefault()}unlock()});
 addEventListener("keyup",e=>{const k=KM[norm(e.key)];if(k)held[k]=0});
 addEventListener("blur",()=>{for(const k in held)held[k]=0});
+for(const ev of["touchend","click","pointerup"])addEventListener(ev,audioResume,{passive:true});document.addEventListener("visibilitychange",()=>{if(!document.hidden)audioResume()}); /* iOS / Android : le contexte audio est réveillé à chaque geste */
 const cpos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*VW/r.width,y:(e.clientY-r.top)*VH/r.height}};
 /* Les appuis sur une fenêtre sont mémorisés en coordonnées d'interface (zone 640×480) : TAP, PD (appui en cours), PM (position courante). */
 cv.addEventListener("pointerdown",e=>{e.preventDefault();padMode=false;ANY=1;unlock();cv.setPointerCapture(e.pointerId);const p=cpos(e);if(e.pointerType!="mouse")touchMode=true;

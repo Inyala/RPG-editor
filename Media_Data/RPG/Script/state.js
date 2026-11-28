@@ -1,7 +1,7 @@
 'use strict';
 /* ===== state.js — état de la partie, statistiques, niveaux ===== */
 /* ---------- État du jeu ---------- */
-let SYS={},DB={},MAPS={},S=null,scene="loading",busy=false,M=null,P=null,evs=[],G0=[],G1=[],fadeA=0,popup=null,B=null,encSteps=0,endT=0,TOAST=null;
+let SYS={},DB={},MAPS={},S=null,scene="loading",busy=false,M=null,P=null,evs=[],G0=[],GL=[],fadeA=0,popup=null,B=null,encSteps=0,endT=0,TOAST=null;
 const toast=s=>TOAST={s,t:160};
 const nm=c=>c.n,cum=l=>Math.floor(22*(l-1)**2),addItem=(id,n=1)=>{S.inv[id]=(S.inv[id]||0)+n;if(S.inv[id]<=0)delete S.inv[id]};
 function st(c,k){if(!c.eq)return k=="hp"?c.mhp:c[k];const d=DB.actors[c.id];let v=d.b[k]+d.g[k]*(c.lv-1);for(const s in c.eq){const it=DB.items[c.eq[s]];if(it&&it.b&&it.b[k])v+=it.b[k]}return v}
