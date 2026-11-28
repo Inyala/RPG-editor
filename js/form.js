@@ -1,4 +1,4 @@
-/* Formulaires génériques : tout se règle par menus déroulants, nombres et boutons ＋ (texte libre seulement pour les noms/descriptions). */
+/* Formulaires génériques : tout se règle par menus déroulants, nombres et boutons  (texte libre seulement pour les noms/descriptions). */
 const opt=a=>a.map(x=>Array.isArray(x)?x:[x,String(x)]);
 const dbOpts=n=>Object.entries(P.db[n]||{}).map(([k,v])=>[k,k+(v.n?' — '+v.n:'')]);
 function sel(opts,val,fn,none){
@@ -9,7 +9,7 @@ function sel(opts,val,fn,none){
 let AUD;const stopSnd=()=>{try{AUD&&AUD.pause()}catch(e){}};
 function playSnd(dir,name){stopSnd();if(!name)return;const k=[...P.files.keys()].find(x=>x.startsWith(P.root+dir+name+'.'));if(!k)return P.say&&P.say('Son introuvable : '+name);
  Zip.read(P.files.get(k)).then(b=>{AUD=new Audio(URL.createObjectURL(b));AUD.play().catch(()=>{})})}
-const selA=(dir,val,fn,none)=>{let cur=val;return h('span',{class:'snd'},sel(P.list(dir),val,v=>{cur=v;fn(v)},none),h('button',{title:'Écouter',onclick:()=>playSnd(dir,cur)},'▶'),h('button',{title:'Arrêter',onclick:stopSnd},'■'))};
+const selA=(dir,val,fn,none)=>{let cur=val;return h('span',{class:'snd'},sel(P.list(dir),val,v=>{cur=v;fn(v)},none),h('button',{title:'Écouter',onclick:()=>playSnd(dir,cur)},''),h('button',{title:'Arrêter',onclick:stopSnd},''))};
 /* miniature d'une image du projet (chemin SANS extension, ex. 'Graphics/Battlebacks1/Grassland') ; se redessine quand l'image est chargée */
 function thumb(getPath,w=72,hh=54){
  const cv=h('canvas',{width:w,height:hh,class:'pv'});let n=0;
@@ -24,7 +24,7 @@ function selI(dir,val,fn,none,opts,pref){
  return h('span',{class:'row icob'},cv,sel(opts||P.list('Graphics/'+dir),val,v=>{cur=v;fn(v);cv.redraw()},none));
 }
 const num=(v,fn,ex={})=>h('input',{type:'number',step:'any',class:'num',value:v,...ex,oninput:e=>fn(+e.target.value)});
-const XB=fn=>h('button',{class:'x',title:'Retirer',onclick:fn},'✕');
+const XB=fn=>h('button',{class:'x',title:'Retirer',onclick:fn},'');
 const DIRS=[[0,'Bas'],[1,'Gauche'],[2,'Droite'],[3,'Haut']],STATS=[['hp','PV'],['mp','PM'],['atk','Attaque'],['def','Défense'],['mat','Magie'],['spd','Vitesse']],ELEM=[['fire','Feu'],['ice','Glace'],['thunder','Foudre']];
 const SRC=[
  [/(^|\.)face\.#$/,()=>P.list('Graphics/Faces/')],[/(^|\.)ch\.#$/,()=>P.list('Graphics/Characters/')],[/\.img$/,()=>P.list('Graphics/Battlers/')],
@@ -32,7 +32,7 @@ const SRC=[
  [/^system\.titleBg$/,()=>P.list('Graphics/Titles1/').map(x=>['Titles1/'+x,x])],
  [/(^|\.)(sk|acts)\.#$/,()=>dbOpts('skills')],[/\.e\.#$/,()=>dbOpts('enemies')],[/^system\.party\.#$/,()=>dbOpts('actors')],
  [/\.drops\.#\.#$/,()=>dbOpts('items')],[/^actors\.\w+\.eq\.\w$/,()=>dbOpts('items')],
- [/^system\.end\.bg$/,()=>[['','(aucun)'],...P.list('Graphics/Titles1/').map(x=>['Titles1/'+x,x])]],[/^system\.start\.map$/,()=>P.sys.maps],[/^system\.start\.dir$/,()=>DIRS],
+ [/^system\.titleFgMode$/,()=>[['stretch','Étirée sur tout l’écran (bordures aux bords)'],['cover','Couvre l’écran (rognée)'],['contain','Entière, centrée']]],[/^system\.titleFg$/,()=>[['','(aucune)'],...P.list('Graphics/Titles2/').map(x=>['Titles2/'+x,x])]],[/^system\.end\.bg$/,()=>[['','(aucun)'],...P.list('Graphics/Titles1/').map(x=>['Titles1/'+x,x])]],[/^system\.start\.map$/,()=>P.sys.maps],[/^system\.start\.dir$/,()=>DIRS],
  [/^items\.\w+\.go\.map$/,()=>P.sys.maps],[/^items\.\w+\.go\.dir$/,()=>DIRS],
  [/^items\.\w+\.t$/,()=>[['c','Consommable'],['w','Arme'],['a','Armure'],['x','Accessoire'],['k','Objet clé'],['u','Consommable infini']]],
  [/^quests\.\w+\.(start|done)$/,()=>swList()],[/^quests\.\w+\.steps\.#\.sw$/,()=>swList()],[/^system\.menuHide\.#$/,()=>[['items','Objets'],['equip','Équipement'],['status','Statut'],['quests','Quêtes'],['formation','Formation'],['save','Sauvegarder'],['settings','Réglages'],['title','Titre']]],
@@ -40,7 +40,7 @@ const SRC=[
  [/^skills\.\w+\.tgt$/,()=>[['one','1 ennemi'],['all','Tous les ennemis'],['ally','1 allié'],['allies','Tous les alliés']]],
  [/^skills\.\w+\.el$/,()=>ELEM],[/^skills\.\w+\.st$/,()=>[['psn','Poison']]]];
 const KEY=[[/\.(b|g)$/,()=>STATS],[/\.el$/,()=>ELEM],[/\.eq$/,()=>[['w','Arme'],['a','Armure'],['x','Accessoire']]],[/^system\.items$/,()=>dbOpts('items')]];
-const LB={n:'Nom',b:'Stats niveau 1',g:'Gain par niveau',sk:'Compétences apprises (niveau → compétence)',eq:'Équipement',w:'Arme',a:'Armure',x:'Accessoire',face:'Visage',ch:'Sprite',ico:'Icône n°',t:'Type',hp:'PV',mp:'PM',atk:'Attaque',def:'Défense',mat:'Magie',spd:'Vitesse',price:'Prix',d:'Description',pow:'Puissance',tgt:'Cible',el:'Éléments / résistances',hits:'Coups',st:'Statut',exp:'XP',gold:'Or',acts:'Actions',drops:'Butins (objet, % de chance)',e:'Ennemis',go:'Téléporte à l’utilisation',bt:'Utilisable en combat',ev:'Événement à l’utilisation / consommation',steps:'Étapes de la quête',text:'Texte',sw:'Interrupteur',start:'Visible quand l’interrupteur est actif',done:'Terminée quand l’interrupteur est actif',menuHide:'Entrées du menu masquées au départ',quests:'Quêtes',cure:'Soigne le poison',rev:'Réanime',ani:'Animation',se:'Son',img:'Image',title:'Titre',sub:'Sous-titre',start:'Départ',party:'Équipe',items:'Objets de départ',bgm:'Musiques',titleBg:'Fond du titre',map:'Carte',dir:'Direction',type:'Type',fire:'Feu',ice:'Glace',thunder:'Foudre',battle:'Combat',boss:'Boss',title_:'Titre',end:'Écran de fin',c1:'Couleur du titre',c2:'Couleur du sous-titre',s1:'Taille du titre',s2:'Taille du sous-titre',dur:'Durée affichée (ms)',bg:'Image de fond',me:'Jingle (ME)'};
+const LB={n:'Nom',b:'Stats niveau 1',g:'Gain par niveau',sk:'Compétences apprises (niveau → compétence)',eq:'Équipement',w:'Arme',a:'Armure',x:'Accessoire',face:'Visage',ch:'Sprite',ico:'Icône n°',t:'Type',hp:'PV',mp:'PM',atk:'Attaque',def:'Défense',mat:'Magie',spd:'Vitesse',price:'Prix',d:'Description',pow:'Puissance',tgt:'Cible',el:'Éléments / résistances',hits:'Coups',st:'Statut',exp:'XP',gold:'Or',acts:'Actions',drops:'Butins (objet, % de chance)',e:'Ennemis',go:'Téléporte à l’utilisation',bt:'Utilisable en combat',ev:'Événement à l’utilisation / consommation',steps:'Étapes de la quête',text:'Texte',sw:'Interrupteur',start:'Visible quand l’interrupteur est actif',done:'Terminée quand l’interrupteur est actif',menuHide:'Entrées du menu masquées au départ',quests:'Quêtes',cure:'Soigne le poison',rev:'Réanime',ani:'Animation',se:'Son',img:'Image',title:'Titre',sub:'Sous-titre',titleFg:'Image par-dessus le fond (Titles2)',titleFgMode:'Ajustement de cette image',full:'Plein écran proposé au 1er lancement',ver:'Version des données',start:'Départ',party:'Équipe',items:'Objets de départ',bgm:'Musiques',titleBg:'Fond du titre',map:'Carte',dir:'Direction',type:'Type',fire:'Feu',ice:'Glace',thunder:'Foudre',battle:'Combat',boss:'Boss',title_:'Titre',end:'Écran de fin',c1:'Couleur du titre',c2:'Couleur du sous-titre',s1:'Taille du titre',s2:'Taille du sous-titre',dur:'Durée affichée (ms)',bg:'Image de fond',me:'Jingle (ME)'};
 const lbl=(k,np)=>np[0]==='quests'&&k==='start'?'Visible quand l’interrupteur est actif':np.includes('end')&&k==='y'?'Position verticale (px)':k==='ch'&&np[0]==='skills'?'Chance %':k==='x'&&(np[0]==='system'||np.includes('go'))?'Colonne x':k==='y'?'Ligne y':LB[k]||k;
 const nrm=p=>p.map(x=>/^\d+$/.test(x)?'#':x).join('.'),pick=(T,p)=>(T.find(([r])=>r.test(p))||[])[1];
 const HIDE=['legend','sheets','maps'],TUPLE=/(^|\.)(face|ch)$|\.drops\.#$/;
@@ -49,6 +49,9 @@ function field(par,k,np,t){
  const v=par[k],p=[...np,String(k)],s=pick(SRC,nrm(p));
  const np_=nrm(p),AU=/\.se$/.test(np_)?'Audio/SE/':/^system\.bgm\./.test(np_)?'Audio/BGM/':/^system\.end\.me$/.test(np_)?'Audio/ME/':null;if(AU&&typeof v==='string')return selA(AU,v,x=>{par[k]=x;t()},/\.me$/.test(np_)?'(aucun)':'');
  if(/^system\.end\.c\d$/.test(np_)&&typeof v==='string')return h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(v)?v:'#ffffff',class:'clr',oninput:e=>{par[k]=e.target.value;t()}});
+ if(np_==='system.full')return h('input',{type:'checkbox',checked:!!v,onchange:e=>{par[k]=e.target.checked?1:0;t()}});
+ if(np_==='system.ver')return h('span',{},String(v));
+ if(np_==='system.titleFg')return selI('Titles2/',v,x=>{par[k]=x;t()},'(aucune)',[['','(aucune)'],...P.list('Graphics/Titles2/').map(x=>['Titles2/'+x,x])],true);
  if(typeof v==='string'){const IMG=/\.img$/.test(np_)?['Battlers/']:/\.ani$/.test(np_)?['Animations/']:/^system\.(titleBg|end\.bg)$/.test(np_)?['Titles1/',1]:null;
   if(IMG)return selI(IMG[0],v,x=>{par[k]=x;t()},/end\.bg$/.test(np_)?'(aucun)':'',IMG[1]?[...P.list('Graphics/Titles1/').map(x=>['Titles1/'+x,x])]:null,!!IMG[1])}
  if(s&&!(typeof v==='number'&&/\.drops\.#\.#$/.test(nrm(p))))return sel(s(),v,x=>{par[k]=typeof v==='number'?+x:x;t()});
@@ -83,7 +86,7 @@ function facePicker(a,np,t){
 function arr(a,np,t){
  if(/(^|\.)(face|ch)\.#$/.test(nrm([...np,0]))&&a.length===2&&typeof a[0]==='string')return facePicker(a,np,t);
  const box=h('div',{class:'list'}),tup=TUPLE.test(nrm(np)),draw=()=>{
-  fillBox(box,...a.map((_,i)=>h('div',{class:'row'},field(a,i,np,t),!tup&&XB(()=>{a.splice(i,1);t();draw()}))),!tup&&h('button',{onclick:()=>{a.push(addDef(a,np));t();draw()}},'＋ Ajouter'));
+  fillBox(box,...a.map((_,i)=>h('div',{class:'row'},field(a,i,np,t),!tup&&XB(()=>{a.splice(i,1);t();draw()}))),!tup&&h('button',{onclick:()=>{a.push(addDef(a,np));t();draw()}},' Ajouter'));
  };draw();return box;
 }
 function obj(v,np,t){
@@ -98,7 +101,7 @@ function obj(v,np,t){
   let miss=null;
   if(ks)miss=opt(ks()).filter(o=>!(o[0] in v));
   else if(entry){const all={};Object.values(P.db[np[0]]||{}).forEach(o=>Object.keys(o).forEach(k=>all[k]??=o[k]));miss=Object.keys(all).filter(k=>!(k in v)&&!HK.includes(k)).map(k=>[k,lbl(k,np)])}
-  if(miss&&miss.length)box.append(sel(miss,'',k=>{if(!k)return;const s=pick(SRC,nrm([...np,k]));v[k]=entry?structuredClone((Object.values(P.db[np[0]]).find(o=>k in o)||{})[k]):s?opt(s())[0][0]:0;t();draw()},'＋ Ajouter un champ…'));
-  if(lv)box.append(h('button',{onclick:()=>{v[Math.max(0,...Object.keys(v).map(Number))+1]=dbOpts('skills')[0]?.[0]||'';t();draw()}},'＋ Compétence'));
+  if(miss&&miss.length)box.append(sel(miss,'',k=>{if(!k)return;const s=pick(SRC,nrm([...np,k]));v[k]=entry?structuredClone((Object.values(P.db[np[0]]).find(o=>k in o)||{})[k]):s?opt(s())[0][0]:0;t();draw()},' Ajouter un champ…'));
+  if(lv)box.append(h('button',{onclick:()=>{v[Math.max(0,...Object.keys(v).map(Number))+1]=dbOpts('skills')[0]?.[0]||'';t();draw()}},' Compétence'));
  };draw();return box;
 }

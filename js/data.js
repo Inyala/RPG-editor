@@ -1,11 +1,11 @@
-/* Base de données : formulaires (menus déroulants + ＋) pour acteurs, objets, compétences, ennemis, groupes, quêtes, système. */
+/* Base de données : formulaires (menus déroulants + ) pour acteurs, objets, compétences, ennemis, groupes, quêtes, système. */
 const DBS={f:'actors',k:null},PFX={actors:'hero',items:'objet',skills:'sort',enemies:'monstre',troops:'groupe',quests:'quete'};
 const dbo=()=>DBS.f==='system'?null:P.db[DBS.f];
 function dbList(){
  const L=$('dbl'),o=dbo();L.replaceChildren();
  if(!o){dbShow('*');return}
  for(const k of Object.keys(o))L.append(h('button',{class:k===DBS.k?'on':'',onclick:()=>dbShow(k)},k+(o[k].n?' — '+o[k].n:'')));
- if(!o[DBS.k])DBS.k=null;DBS.k?dbShow(DBS.k):$('dbt').replaceChildren(h('p',{},'Choisissez une entrée ou cliquez sur ＋ Nouveau.'));
+ if(!o[DBS.k])DBS.k=null;DBS.k?dbShow(DBS.k):$('dbt').replaceChildren(h('p',{},'Choisissez une entrée ou cliquez sur  Nouveau.'));
 }
 function dbShow(k){
  DBS.k=k;const o=dbo(),t=()=>P.touch();
@@ -35,16 +35,16 @@ function questForm(e,t){
  const drawSteps=()=>fillBox(stBox,...e.steps.map((s,i)=>{
   if(Array.isArray(s)){s={text:s[0],sw:s[1]};e.steps[i]=s}
   const mv=n=>{const j=i+n;if(j<0||j>=e.steps.length)return;[e.steps[i],e.steps[j]]=[e.steps[j],e.steps[i]];t();drawSteps()};
-  return h('div',{class:'sub'},h('div',{class:'row'},h('b',{},(i+1)+'.'),h('input',{value:s.text||'',oninput:ev=>{s.text=ev.target.value;t()}}),h('button',{onclick:()=>mv(-1)},'↑'),h('button',{onclick:()=>mv(1)},'↓'),XB(()=>{e.steps.splice(i,1);t();drawSteps()})),
+  return h('div',{class:'sub'},h('div',{class:'row'},h('b',{},(i+1)+'.'),h('input',{value:s.text||'',oninput:ev=>{s.text=ev.target.value;t()}}),h('button',{onclick:()=>mv(-1)},''),h('button',{onclick:()=>mv(1)},''),XB(()=>{e.steps.splice(i,1);t();drawSteps()})),
    h('div',{class:'row'},h('span',{},'Cochée quand l’interrupteur est actif'),sel(swList(),s.sw||'',v=>{if(v)s.sw=v;else delete s.sw;t()},'(aucun : cochée par la commande « Quête : mettre à jour »)')))}),
-  h('button',{onclick:()=>{e.steps.push({text:'Nouvelle étape'});t();drawSteps()}},'＋ Étape'));
+  h('button',{onclick:()=>{e.steps.push({text:'Nouvelle étape'});t();drawSteps()}},' Étape'));
  root.append(
   h('div',{class:'frow'},h('span',{class:'fl'},'Nom'),h('input',{value:e.n||'',oninput:ev=>{e.n=ev.target.value;t()}})),
   h('div',{class:'frow'},h('span',{class:'fl'},'Description'),h('textarea',{rows:3,value:e.d||'',oninput:ev=>{e.d=ev.target.value;t()}})),
   h('div',{class:'frow'},h('span',{class:'fl'},'Visible quand l’interrupteur est actif'),swPick('start','(aucun : commence par la commande « Quête : commencer »)')),
   h('div',{class:'frow'},h('span',{class:'fl'},'Terminée quand l’interrupteur est actif'),swPick('done','(aucun : terminée par la commande « Quête : terminer »)')),
   h('div',{class:'frow'},h('span',{class:'fl'},'Étapes de la quête'),stBox),
-  h('small',{},'Dans un événement (ou un objet) : commandes 📜 Quête : commencer / mettre à jour / terminer / retirer. Les interrupteurs restent facultatifs.'));
+  h('small',{},'Dans un événement (ou un objet) : commandes  Quête : commencer / mettre à jour / terminer / retirer. Les interrupteurs restent facultatifs.'));
  drawSteps();return root;
 }
 
@@ -58,11 +58,11 @@ function dbNew(dup){
 }
 function buildData(){
  $('dbf').onchange=e=>{DBS.f=e.target.value;DBS.k=null;dbList()};
- $('dbb').append(h('button',{class:'on',onclick:()=>dbNew(0)},'＋ Nouveau'),h('button',{onclick:()=>DBS.k&&dbNew(1)},'⧉ Dupliquer'),
-  h('button',{onclick:()=>{const o=dbo();if(o&&DBS.k&&confirm('Supprimer '+DBS.k+' ?')){delete o[DBS.k];P.touch();DBS.k=null;dbList()}}},'🗑 Supprimer'));
+ $('dbb').append(h('button',{class:'on',onclick:()=>dbNew(0)},' Nouveau'),h('button',{onclick:()=>DBS.k&&dbNew(1)},' Dupliquer'),h('button',{title:'Changer l’identifiant (références mises à jour partout)',onclick:()=>{if(!DBS.k||DBS.f==='system')return;const n=prompt('Nouvel identifiant pour « '+DBS.k+' » (lettres, chiffres, _). Toutes les références sont mises à jour.',DBS.k);if(!n||n===DBS.k)return;const r=renameId(DBS.f,DBS.k,n.trim());if(r)return Big.show('Impossible',r,{icon:'\uE7BA',cls:'warn',buttons:[{t:'OK',cls:'on'}]});DBS.k=n.trim();dbList();P.say('Identifiant changé : '+n)}},'\uE70F ID'),
+  h('button',{onclick:()=>{const o=dbo();if(o&&DBS.k&&confirm('Supprimer '+DBS.k+' ?')){delete o[DBS.k];P.touch();DBS.k=null;dbList()}}},' Supprimer'));
 }
 function refreshData(){
- const NM={system:'⚙ Système',actors:'🧑 Héros',items:'🎒 Objets',skills:'✨ Compétences',enemies:'👹 Ennemis',troops:'👥 Groupes d’ennemis',quests:'📜 Quêtes'};
+ const NM={system:' Système',actors:' Héros',items:' Objets',skills:' Compétences',enemies:' Ennemis',troops:' Groupes d’ennemis',quests:' Quêtes'};
  const s=$('dbf');s.replaceChildren(...['actors','items','skills','enemies','troops','quests','system'].filter(n=>n==='system'||n==='quests'||P.db[n]).map(n=>h('option',{value:n},NM[n])));if(!P.sys.end)P.sys.end={title:'FIN DE LA DÉMO',sub:'Merci d’avoir joué',c1:'#ffffff',c2:'#ffd966',s1:44,s2:24,y:190,dur:4500,bg:'',me:''};
  s.value=DBS.f='actors';DBS.k=null;dbList();
 }

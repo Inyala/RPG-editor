@@ -29,7 +29,9 @@ async function saveDir(){
  if(await P.dir.queryPermission({mode:'readwrite'})!=='granted'&&await P.dir.requestPermission({mode:'readwrite'})!=='granted')throw Error('Autorisation d’écriture refusée pour le dossier.');
  const T=P.texts(),ks=Object.keys(T);let i=0;
  for(const k of ks){P.say('Enregistrement… '+(++i)+'/'+ks.length);await dirWrite(k,T[k])}
- return ks.length;
+ for(const[k,b]of P.added){P.say('Ressource : '+k);await dirWrite(k,b);i++}P.added.clear(); /* ressources ajoutées dans l'éditeur */
+ for(const k of P.removed){try{const ps=k.split('/');let d=P.dir;for(const p of ps.slice(0,-1))d=await d.getDirectoryHandle(p);await d.removeEntry(ps[ps.length-1])}catch{}}P.removed.clear();
+ return ks.length+i-ks.length;
 }
 
 /* Extraire : écrit TOUT le projet ouvert (Data, Map, Script, Style, index.html, Graphics, Audio, Fonts…) dans un dossier de votre choix,
@@ -42,8 +44,8 @@ async function extractTo(){
  try{
   Big.busy('Extraction en cours','0 / '+all.length+' fichiers');let i=0;
   for(const k of all){await dirWrite(k,k in T?T[k]:await Zip.read(P.files.get(k)),dh);if(++i%10===0||i===all.length)P.say('Extraction… '+i+' / '+all.length+' fichiers')}
-  P.say('Extraction terminée ✔');
-  Big.show('Extraction terminée',i+' fichiers écrits dans « '+dh.name+' ».\nVoulez-vous travailler directement dans ce dossier ?',{icon:'✅',cls:'good',buttons:[
-   {t:'📁 Travailler dans ce dossier',cls:'on',fn:()=>{IDB.set('handle',dh);IDB.set('base',null);openFile(dh)}},{t:'Fermer'}]});
+  P.say('Extraction terminée ');
+  Big.show('Extraction terminée',i+' fichiers écrits dans « '+dh.name+' ».\nVoulez-vous travailler directement dans ce dossier ?',{icon:'',cls:'good',buttons:[
+   {t:' Travailler dans ce dossier',cls:'on',fn:()=>{IDB.set('handle',dh);IDB.set('base',null);openFile(dh)}},{t:'Fermer'}]});
  }catch(x){P.say('Erreur : '+x.message);Big.error('Extraction impossible',x.message)}
 }

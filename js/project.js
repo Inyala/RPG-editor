@@ -10,18 +10,37 @@ const IDB=(()=>{const o=()=>new Promise((ok,ko)=>{const q=indexedDB.open('rpged'
  return{get:async k=>{try{const d=await o();return await new Promise(r=>{const g=d.transaction('s').objectStore('s').get(k);g.onsuccess=()=>r(g.result);g.onerror=()=>r()})}catch{}},
  set:async(k,v)=>{try{const d=await o();await new Promise(r=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(v,k);t.oncomplete=r;t.onerror=r})}catch{}}}})();
 let dtm=0;
-P.touch=()=>{P.dirty=true;P.say('Modifications non exportées (brouillon sauvegardé automatiquement)');clearTimeout(dtm);dtm=setTimeout(()=>IDB.set('draft',{key:P.key,sys:P.sys,db:P.db,maps:P.maps,sw:[...(P.extraSw||[])]}),1500)};
+P.touch=()=>{P.dirty=true;P.say('Modifications non exportées (brouillon sauvegardé automatiquement)');clearTimeout(dtm);dtm=setTimeout(()=>IDB.set('draft',{key:P.key,sys:P.sys,db:P.db,maps:P.maps,sw:[...(P.extraSw||[])],added:[...P.added].map(([k,b])=>[k,b]),removed:[...P.removed]}),1500)};
 P.DB=['actors','items','skills','enemies','troops','quests'];
+/* ===== Versions des données : une ancienne version est mise à jour automatiquement, SANS rien perdre : on garde le contenu existant et on ajoute les nouveautés. ===== */
+const DATA_VER=2;
+const MAPDEF={nopop:0},SYSDEF={titleFg:'',titleFgMode:'stretch',full:0};
+function layerRows(l){return l.rows}
+P.migrate=()=>{
+ const s=P.sys;let ch=0;const was=s.ver||1;
+ for(const k in SYSDEF)if(s[k]===undefined){s[k]=SYSDEF[k];ch=1}
+ for(const id of Object.keys(P.maps)){const m=P.maps[id],w=m.ground[0].length,hh=m.ground.length;
+  if(!m.layers){m.layers=[{n:'Couche objet 1',rows:m.objects||Array(hh).fill('.'.repeat(w))}];ch=1}
+  if('objects' in m){delete m.objects;ch=1}
+  m.layers.forEach((l,i)=>{if(!l.n){l.n='Couche objet '+(i+1);ch=1}if(!Array.isArray(l.rows)){l.rows=Array(hh).fill('.'.repeat(w));ch=1}});
+  if(!m.layers.length){m.layers.push({n:'Couche objet 1',rows:Array(hh).fill('.'.repeat(w))});ch=1}
+  m.events=m.events||[];m.events.forEach(e=>{if(!e.pages||!e.pages.length){e.pages=[{c:[]}];ch=1}})}
+ if(was<DATA_VER){s.ver=DATA_VER;ch=1}
+ if(ch){P.migrated=was;}return ch};
+/* ===== Ressources ajoutées / supprimées dans l'éditeur (en plus des fichiers du projet d'origine) ===== */
+P.added=new Map();P.removed=new Set();
+P.addFile=(path,blob)=>{const k=P.root+path;P.files.set(k,{name:k,m:0,data:blob});P.added.set(k,blob);P.removed.delete(k);delete P.cache[path.replace(/\.png$/i,'')];delete FSU[path];P.touch()};
+P.delFile=path=>{const k=P.root+path;P.files.delete(k);P.added.delete(k);P.removed.add(k);delete P.cache[path.replace(/\.png$/i,'')];delete FSU[path];P.touch()};
 P.load=async(blob,fn)=>{
  const f=await Zip.open(blob),sk=[...f.keys()].find(k=>/(^|\/)Data\/system\.json$/.test(k));
  if(!sk)throw Error('Data/system.json introuvable : ce n’est pas un projet RPG-HTML.');
  P.root=sk.slice(0,-'Data/system.json'.length);f.delete('rpgproj.json');
  P.files=f;P.cache={};P.maps={};P.db={};P.dirty=false;
  const J=async k=>JSON.parse(await Zip.text(f.get(P.root+k)));
- P.sys=await J('Data/system.json');
+ P.sys=await J('Data/system.json');P.added=new Map();P.removed=new Set();P.migrated=0;
  for(const n of P.DB)if(f.has(P.root+`Data/${n}.json`))P.db[n]=await J(`Data/${n}.json`);P.db.quests=P.db.quests||{};
  for(const id of P.sys.maps)if(f.has(P.root+`Map/${id}.json`))P.maps[id]=await J(`Map/${id}.json`);
- P.key=fn+':'+blob.size;P.name=fn.replace(/\.(zip|rpgproj)$/i,'');
+ P.key=fn+':'+blob.size;P.name=fn.replace(/\.(zip|rpgproj)$/i,'');P.migrate();
 };
 /* liste des ressources d'un dossier, sans extension (ex: P.list('Audio/BGM/')) */
 P.list=(pre,ext)=>{const p=P.root+pre;return[...new Set([...P.files.keys()].filter(k=>k.startsWith(p)&&!k.slice(p.length).includes('/')&&(!ext||k.endsWith(ext))).map(k=>k.slice(p.length).replace(/\.[^.]+$/,'')))].sort()};
@@ -34,9 +53,9 @@ P.img=p=>{
 };
 /* carte -> texte (une ligne par rangée, un événement par ligne : lisible et diff-able) */
 P.ser=m=>{
- const o={...m},g=o.ground,ob=o.objects,ev=o.events||[];delete o.ground;delete o.objects;delete o.events;
+ const o={...m},g=o.ground,ly=o.layers||[],ev=o.events||[];delete o.ground;delete o.layers;delete o.objects;delete o.events;
  const L=a=>'[\n'+a.map(x=>'  '+JSON.stringify(x)).join(',\n')+'\n ]';
- return'{\n'+[...Object.entries(o).map(([k,v])=>' '+JSON.stringify(k)+':'+JSON.stringify(v)),' "ground":'+L(g),' "objects":'+L(ob),' "events":'+L(ev)].join(',\n')+'\n}\n';
+ return'{\n'+[...Object.entries(o).map(([k,v])=>' '+JSON.stringify(k)+':'+JSON.stringify(v)),' "ground":'+L(g),' "layers":[\n'+ly.map(l=>'  {'+Object.entries(l).filter(([k])=>k!=='rows').map(([k,v])=>JSON.stringify(k)+':'+JSON.stringify(v)).join(',')+',"rows":[\n'+l.rows.map(x=>'   '+JSON.stringify(x)).join(',\n')+'\n  ]}').join(',\n')+'\n ]',' "events":'+L(ev)].join(',\n')+'\n}\n';
 };
 /* kind : 'zip' (jeu jouable, même structure que l'original) ou 'proj' (idem + manifeste rpgproj.json) */
 P.texts=()=>{
@@ -52,7 +71,7 @@ P.texts=()=>{
 };
 P.export=async kind=>{
  const r=P.root,T=P.texts(),out=[];
- for(const[k,e]of P.files){if(k.startsWith(r+'Map/')&&k.endsWith('.json')&&!(k in T))continue;out.push(k in T?{name:k,data:T[k]}:e)}
+ for(const[k,e]of P.files){if(P.removed.has(k))continue;if(k.startsWith(r+'Map/')&&k.endsWith('.json')&&!(k in T))continue;out.push(k in T?{name:k,data:T[k]}:e)}
  for(const k in T)if(!P.files.has(k))out.push({name:k,data:T[k]});
  if(kind==='proj')out.unshift({name:'rpgproj.json',data:JSON.stringify({format:'RPGHTML-PROJECT',version:1,name:P.name,root:r,date:new Date().toISOString()})});
  return Zip.write(out);
