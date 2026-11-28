@@ -54,3 +54,16 @@ NOUVEAUTÉS (v4)
  ÉVÉNEMENTS : le sprite se choisit comme pour les personnages (miniature + feuille + n°) ; les icônes emoji sont supprimées. Nouvelles commandes 📜 Quête : commencer / mettre à jour (cocher ou décocher une étape) / terminer / retirer ; nouvelles conditions « Quête commencée » / « Quête terminée » ; la commande « Ouvrir le menu » permet de choisir le menu (Quêtes, Objets, Équipement…). Une quête sans interrupteur ne démarre que par la commande « Commencer » ; une quête avec interrupteur garde l'ancien comportement.
 
 MENU QUÊTES (jeu) : grande fenêtre — liste des quêtes à gauche, détail à droite (description, étapes cochées ✔, étape en cours ▶, barre de progression). Le texte réduit sa taille tout seul pour tout faire tenir. Code : questMenu / qDetail dans Media_Data/RPG/Script/menus.js.
+
+NOUVEAUTÉS (v5)
+ MISE À JOUR AUTO : données en version 2 (Data/system.json > "ver"). Un ancien projet est mis à niveau à l'ouverture (éditeur) ET au chargement (jeu) : le contenu est conservé, seules les nouveautés sont ajoutées.
+ COUCHES : plusieurs couches d'objets ("Couche objet 1", 2…), ordre réglable (flèches), masquage dans l'éditeur, option « au-dessus des personnages ». Format : map.layers[{n,top,rows}] (l'ancien "objects" reste lu par le jeu).
+ PROPRIÉTÉS DE LA CARTE (⚙) : général, audio, combat (décors haut/bas, rencontres), visuel (météo, ambiance, image de sous-carte = Parallaxes). Renommer l'identifiant d'une carte met tout à jour.
+ TUILES : case « Sélectionner » (décochée par défaut) : décochée = la planche défile au doigt.
+ CHEMIN PRÉDÉFINI : événement > « Se promène » > « Chemin prédéfini » > éditeur sur la carte (toucher = point + flèche, re-toucher = tourner la flèche, la précédente s'oriente vers la nouvelle).
+ IMAGE D'ÉVÉNEMENT : bouton « Choisir… » = on clique la case exacte de la feuille (personnage, image, orientation).
+ BASE : bouton « ID » pour renommer l'identifiant d'un objet / héros / compétence / ennemi / groupe / quête (références corrigées partout). Écran-titre : image « par-dessus » (Titles2) + ajustement ; plein écran proposé au 1er lancement.
+ RESSOURCES : nouvel onglet (importer avec contrôle des formats, remplacer, renommer, supprimer, icône du jeu = Icon.png, aussi icône de l'onglet).
+ TEST : « Jouer » ouvre un nouvel onglet (play.html). Ouvert seul / actualisé, play.html rejoue la DERNIÈRE MODIFICATION (serveur requis). Options > plein écran de l'éditeur.
+ AUDIO (jeu) : moteur Web Audio (sons décodés une fois, rejeu illimité, pas de blocage sur mobile), repli sur balises <audio>, formats ogg/m4a/mp3/wav.
+ ICÔNES : police css/SegoeIcons.ttf à la place des emoji.
