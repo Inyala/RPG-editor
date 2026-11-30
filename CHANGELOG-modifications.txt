@@ -1,0 +1,15 @@
+MODIFICATIONS (v3)
+
+JEU (Media_Data/RPG/Script)
+- Retirer un héros de l'équipe : nouvelle commande « Retirer de l'équipe » avec choix du ballon (Joueur, Cet événement ou un autre événement). Le dernier membre ne peut pas partir.
+- Couches : la ligne « Événements & Joueur » peut monter / descendre parmi les couches. Les couches au-dessus de cette ligne passent devant le joueur et les événements (fini les tuiles « au-dessus » qui passaient dessous).
+- Pas minimum avant une rencontre aléatoire (réglage par carte, défaut 5).
+- Menu principal : une entrée sans contenu est grisée ; si aucun menu n'est accessible, le menu ne s'ouvre pas et le son « Buzzer » est joué. Idem pour les sous-menus vides (objets, équipement, quêtes).
+- Combat : « Fuir » est grisé en cas de boss ; « Compétence » et « Objet » sont grisés s'il n'y en a aucun. Choisir une option grisée joue le son « Buzzer ».
+- Listes : icônes retirées ; sur tactile, le premier appui sélectionne et le second valide (menus et choix d'ennemi en combat).
+
+ÉDITEUR (js/)
+- Commande « Retirer de l'équipe » dans la liste des commandes.
+- Ligne « Événements & Joueur » : boutons ▲ ▼ pour choisir sa hauteur parmi les couches.
+- Panneau des couches déplaçable par son titre (bureau).
+- Champ « Pas minimum avant une rencontre » dans l'onglet Combat de la carte.

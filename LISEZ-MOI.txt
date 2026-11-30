@@ -67,3 +67,9 @@ NOUVEAUTÉS (v5)
  TEST : « Jouer » ouvre un nouvel onglet (play.html). Ouvert seul / actualisé, play.html rejoue la DERNIÈRE MODIFICATION (serveur requis). Options > plein écran de l'éditeur.
  AUDIO (jeu) : moteur Web Audio (sons décodés une fois, rejeu illimité, pas de blocage sur mobile), repli sur balises <audio>, formats ogg/m4a/mp3/wav.
  ICÔNES : police css/SegoeIcons.ttf à la place des emoji.
+
+NOUVEAUTÉS (v6)
+ BALLONS : commande d'événement « Ballon (émoticône) » : au-dessus du joueur, de « cet événement » ou d'un autre événement de la carte ; 10 ballons (Graphics/System/Balloon.png), option « Attendre la fin ». Code : case "balloon" + drawBalloons dans Script/map.js.
+ COUCHE SPÉCIALE « Événements & Joueur » (liste des couches et sélecteur) : on y place, GLISSE pour déplacer les événements et l'★ du joueur ; elle ne dessine aucune tuile ; masquable (œil). Le joueur n'apparaît dans l'éditeur que sur cette couche (ou avec l'outil Départ) ; ses réglages (carte, x, y, direction) sont dans ⚙ Propriétés de la carte > Général.
+ PLANCHE DE TUILES : toucher une tuile la choisit tout de suite (comme la planche des événements) ; glisser = faire défiler ; « Mode rectangle » (ou Maj + glisser) pour un groupe.
+ HÉROS > COMPÉTENCES : le niveau ne se modifie plus à chaque frappe (validation par Entrée / en quittant le champ), plus d'écrasement des autres lignes, refus d'un niveau déjà pris, liste triée.
