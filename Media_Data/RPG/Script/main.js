@@ -21,7 +21,7 @@ const DATA_VER=2;
 function migrateData(){const d={titleFg:"",titleFgMode:"stretch",full:0};for(const k in d)if(SYS[k]===undefined)SYS[k]=d[k];
  for(const id in MAPS){const m=MAPS[id];if(!m.layers&&m.objects){m.layers=[{n:"Couche objet 1",rows:m.objects}]}if(!m.layers)m.layers=[];m.events=m.events||[];for(const e of m.events)e.pages=e.pages||[{c:[]}]}
  SYS.ver=DATA_VER}
-function assetList(){const s=new Set(["System/Window","System/IconSet","System/GameOver",SYS.titleBg]);if(SYS.titleFg)s.add(SYS.titleFg);if(SYS.end&&SYS.end.bg)s.add(SYS.end.bg);
+function assetList(){const s=new Set(["System/Window","System/IconSet","System/Balloon","System/GameOver",SYS.titleBg]);if(SYS.titleFg)s.add(SYS.titleFg);if(SYS.end&&SYS.end.bg)s.add(SYS.end.bg);
  SYS.sheets.forEach(x=>s.add("Tilesets/"+x));
  for(const a of Object.values(DB.actors)){s.add("Characters/"+a.ch[0]);s.add("Faces/"+a.face[0])}
  for(const e of Object.values(DB.enemies))s.add("Battlers/"+e.img);

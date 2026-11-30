@@ -4,7 +4,7 @@
 function loadMap(id,x,y,dir){M=MAPS[id];S.map=id;
  const mk=rows=>rows.map(r=>Array.from(r).map(c=>SYS.legend[c]||null));G0=mk(M.ground);GL=mapLayers(M).map(l=>({t:mk(l.rows),top:!!l.top})); /* plusieurs couches d'objets, dans l'ordre d'empilement */
  evs=M.events.map(e=>({...e,ox:0,oy:0,an:0,dr:Math.max(0,DIRN.indexOf(e.d||"down")),t:rnd(30,120)}));
- P={x,y,ox:0,oy:0,dir:dir||0,an:0};trailInit();bgm(M.bgm);bgs(M.bgs);initWeather();popup=M.nopop?null:{t:200,s:M.dn||M.name};encSteps=0}
+ P={x,y,ox:0,oy:0,dir:dir||0,an:0};BAL=[];trailInit();bgm(M.bgm);bgs(M.bgs);initWeather();popup=M.nopop?null:{t:200,s:M.dn||M.name};encSteps=0}
 /* couches d'objets : nouveau format (layers) ou ancien (objects) */
 const mapLayers=m=>m.layers&&m.layers.length?m.layers:(m.objects?[{rows:m.objects}]:[]);
 const solidAt=(x,y)=>{if(G0[y][x]&&G0[y][x][2])return true;for(const l of GL)if(l.t[y]&&l.t[y][x]&&l.t[y][x][2])return true;return false};
@@ -31,17 +31,26 @@ function drawMap(){g.fillStyle="#000";g.fillRect(0,0,VW,VH);const mw=M.w*32,mh=M
  SC.x=(P.x+P.ox)*32+16-cx;SC.y=(P.y+P.oy)*32+16-cy;CAM.x=cx;CAM.y=cy;
  g.save();g.imageSmoothingEnabled=false;g.translate(-Math.round(cx),-Math.round(cy));
  const x0=Math.max(0,cx/32|0),x1=Math.min(M.w,x0+Math.ceil(VW/32)+2),y0=Math.max(0,cy/32|0),y1=Math.min(M.h,y0+Math.ceil(VH/32)+2);
- const lay=L=>{for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++)if(L[j]&&L[j][i])tile(L[j][i],i*32,j*32)};lay(G0);for(const l of GL)if(!l.top)lay(l.t);
+ const lay=L=>{for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++)if(L[j]&&L[j][i])tile(L[j][i],i*32,j*32)};const evAt=Math.min(M.evAt==null?GL.length:M.evAt,GL.length); /* couches sous les personnages : indices < evAt (sauf « au-dessus ») */
+ lay(G0);GL.forEach((l,i)=>{if(!(l.top||i>=evAt))lay(l.t)});
  const o=[];for(const e of evs){const p=pg(e);if(p&&p.s)o.push([e.y+e.oy,()=>{const ch=p.s[0][0]!="!";if(ch)shadow((e.x+e.ox)*32,(e.y+e.oy)*32,p.s[0].includes("$")?18:11);spr(p.s,e.dr,p.f!=null?p.f:frm(e),(e.x+e.ox)*32,(e.y+e.oy)*32)}])}
  const t=(P.ox||P.oy)?1-(Math.abs(P.ox)+Math.abs(P.oy)):1;
  if(CFG.follow)for(let i=1;i<S.party.length&&i<TR.length-1;i++){const a=TR[i+1],b=TR[i],mv=a.x!=b.x||a.y!=b.y;
   const fx=a.x+(b.x-a.x)*t,fy=a.y+(b.y-a.y)*t,dd=dirOf(b.x-a.x,b.y-a.y);if(dd>=0&&t<1)FD[i]=dd;
   const mvg=(P.ox||P.oy)&&mv;o.push([fy+.01-.001*i,()=>{shadow(fx*32,fy*32);spr(DB.actors[S.party[i].id].ch,FD[i],mvg?[0,1,2,1][(P.an|0)%4]:1,fx*32,fy*32)}])}
  o.push([P.y+P.oy+.01,()=>{shadow((P.x+P.ox)*32,(P.y+P.oy)*32);spr(DB.actors[S.party[0].id].ch,P.dir,frm(P),(P.x+P.ox)*32,(P.y+P.oy)*32)}]);
- o.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());for(const l of GL)if(l.top)lay(l.t); /* couches « au-dessus des personnages » */
+ o.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());GL.forEach((l,i)=>{if(l.top||i>=evAt)lay(l.t)}); /* couches « au-dessus des personnages » */
+ drawBalloons();
  for(let i=DUST.length-1;i>=0;i--){const d=DUST[i];d.x+=d.vx;d.y+=d.vy;d.l--;if(d.l<=0){DUST.splice(i,1);continue}g.fillStyle="rgba(225,212,185,"+(d.l/26*.55)+")";g.beginPath();g.arc(d.x,d.y,d.r*(1.4-d.l/26*.6),0,7);g.fill()}
  g.restore()}
 
+/* Ballons (émoticônes) : System/Balloon.png = 8 images × 10 lignes de 32 px. Au-dessus du joueur ou d'un événement. */
+const BALN=1000;
+function drawBalloons(){if(!BAL.length)return;const im=img("System/Balloon");const now=performance.now();BAL=BAL.filter(q=>now-q.t0<BALN);if(!ok(im))return;
+ for(const q of BAL){const el=now-q.t0,fr=el<420?Math.floor(el/70):el<880?6:7,o=q.o;let ch=32;
+  const sp=o===P?DB.actors[S.party[0].id].ch:(()=>{const p=pg(o);return p&&p.s})();
+  if(sp){const si=img("Characters/"+sp[0]);if(ok(si))ch=si.naturalHeight/(sp[0].includes("$")?4:8)}
+  const px=(o.x+(o.ox||0))*32,py=(o.y+(o.oy||0))*32+32-ch-30;g.drawImage(im,fr*32,q.ty*32,32,32,Math.round(px),Math.round(py),32,32)}}
 /* ---------- Boucle carte ---------- */
 /* Toujours courir : la touche Courir inverse alors le comportement (comme dans RPG Maker) */
 const dashing=()=>CFG.always?!cur.dash:!!cur.dash;
@@ -67,8 +76,9 @@ function pathStep(e,p){e.t=p.wt>0?p.wt:rnd(28,60);const R=p.rt,at=(x,y)=>R.find(
  if(d<0)return;e.dr=d;const nx=e.x+DX[d],ny=e.y+DY[d];if(pass(nx,ny,e)){e.x=nx;e.y=ny;e.ox=-DX[d];e.oy=-DY[d]}}
 function arrive(){const dm=[G0[P.y]&&G0[P.y][P.x],...GL.map(l=>l.t[P.y]&&l.t[P.y][P.x])].reduce((a,t)=>a+((t&&t[3])|0),0);if(dm){for(const m of S.party)if(m.hp>0)m.hp=Math.max(1,m.hp-dm);se("Damage1")} /* tuile à dégâts : légende [feuille,n°,bloque,dégâts] */
  for(const e of evs){const p=pg(e);if(p&&p.tr=="touch"&&e.x==P.x&&e.y==P.y){runEv(p);return}}
- if(M.enc&&++encSteps>5&&rnd(1,M.enc.r)==1){encSteps=0;act(async()=>{await battle(M.enc.t[rnd(0,M.enc.t.length-1)])})}}
-const runEv=p=>act(()=>run(p.c||[]));
+ if(M.enc&&++encSteps>(M.enc.min==null?5:M.enc.min)&&rnd(1,M.enc.r)==1){encSteps=0;act(async()=>{await battle(M.enc.t[rnd(0,M.enc.t.length-1)])})}}
+let CURE=null,BAL=[];
+const runEv=p=>{CURE=evs.find(e=>e.pages===p.pages)||null;return act(()=>run(p.c||[]))};
 
 /* ---------- Interpréteur d’événements ---------- */
 async function run(cmds){for(const c of cmds)if(await exec(c)==="stop")return"stop"}
@@ -92,13 +102,17 @@ async function exec(c){const[op,a,b,d]=c;
   case"shop":await shop(a);break;
   case"if":await run(cond(a)?b:(d||[]));break;
   case"join":if(S.party.length<4){const l=Math.max(...S.party.map(m=>m.lv));S.party.push(mkActor(a,l));me("Item");await say("",DB.actors[a].n+" rejoint l’équipe !")}break;
-  case"bgm":bgm(a);break;case"me":me(a);break;case"se":se(a);break;case"wait":await sleep(a);break;case"fade":await fadeTo(a,500);break;
+  case"leave":await leave(a);break;case"bgm":bgm(a);break;case"me":me(a);break;case"se":se(a);break;case"wait":await sleep(a);break;case"fade":await fadeTo(a,500);break;
   case"shake":FX.shake=a||8;break;case"flash":FX.flash=20;break;case"weather":M.weather=a;initWeather();break;
   case"ending":{const E=SYS.end||{};await fadeTo(1,1200);if(E.me)me(E.me);endT=1;await sleep(E.dur||4500);endT=0;await fadeTo(0,800);break}
+  case"balloon":{const o=a==="player"?P:a==="this"?CURE:evs[(a|0)-1];if(o){BAL=BAL.filter(q=>q.o!==o);BAL.push({o,ty:clamp(b|0,0,9),t0:performance.now()});if(d!==0)await sleep(1000)}break}
   case"savemenu":await saveMenu(grab());break}}
 async function tp(m,x,y,d){se("Teleport");await fadeTo(1,250);loadMap(m,x,y,d);await sleep(60);await fadeTo(0,250)}
 
 
+/* Retirer un héros de l’équipe (ballon optionnel au-dessus du joueur) */
+async function leave(id){const m=S.party.find(x=>x.id==id);if(!m||S.party.length<2)return;
+ S.party=S.party.filter(x=>x!==m);se("Cancel1");await say("",nm(m)+" quitte l’équipe.")}
 /* Événement interactif le plus proche (priorité à celui qu'on regarde) */
 function nearEv(){for(const k of[0,1,2,3,4]){const d=k?k-1:P.dir,nx=P.x+DX[d],ny=P.y+DY[d];
  for(const e of evs){const p=pg(e);if(p&&p.tr=="action"&&((e.x==nx&&e.y==ny)||(p.thr&&e.x==P.x&&e.y==P.y)))return{e,p,d}}}return null}

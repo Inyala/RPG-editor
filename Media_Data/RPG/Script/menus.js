@@ -24,9 +24,12 @@ const pickMember=()=>pick({items:S.party.map(a=>({t:nm(a),r:"Nv "+a.lv})),x:RX,y
 let fmI=0;
 const MENU=[["items","Objets",212],["equip","Équipement",168],["status","Statut",122],["quests","Quêtes",232],["formation","Formation"],["save","Sauvegarder",117],["settings","Réglages"],["title","Titre"]];
 const menuHid=k=>S.mh&&k in S.mh?S.mh[k]:(SYS.menuHide||[]).includes(k); /* entrées masquées : SYS.menuHide au départ, puis commande « menu » */
-async function fieldMenu(only){const snap=grab();se("Decision1");if(only){await menuAct(only,snap);return} /* only : ouvre directement ce sous-menu (commande « Ouvrir le menu ») */
+/* une entrée du menu est accessible si elle a quelque chose à montrer */
+function accessMenu(k){return k=="items"?Object.keys(DB.items).some(x=>S.inv[x]):k=="equip"?(Object.keys(DB.items).some(x=>S.inv[x]&&SLN[DB.items[x].t])||S.party.some(a=>Object.values(a.eq||{}).some(Boolean))):k=="quests"?Object.keys(QS()).some(qOn):k=="formation"?S.party.length>1:true}
+const menuOpen=()=>MENU.some(e=>!menuHid(e[0])&&accessMenu(e[0]));
+async function fieldMenu(only){if(!only&&!menuOpen()){se("Buzzer1");toast("Aucun menu disponible");return}const snap=grab();se("Decision1");if(only){await menuAct(only,snap);return} /* only : ouvre directement ce sous-menu (commande « Ouvrir le menu ») */
  for(;;){const E=MENU.filter(e=>!menuHid(e[0])&&(e[0]!="quests"||Object.keys(QS()).length)&&(e[0]!="formation"||S.party.length>1));if(!E.length)return;
-  const i=await pick({i:CFG.remember?Math.min(fmI,E.length-1):0,items:E.map(e=>({t:e[1],ico:e[2]})),x:RX,y:14,w:RW,rh:38,bg:()=>panel()});
+  const i=await pick({i:CFG.remember?Math.min(fmI,E.length-1):0,items:E.map(e=>({t:e[1],dis:!accessMenu(e[0])})),x:RX,y:14,w:RW,rh:38,bg:()=>panel()});
   if(i<0)return;fmI=i;if(await menuAct(E[i][0],snap))return}}
 /* une entrée du menu ; renvoie 1 quand le menu doit se fermer (objet à événement / téléportation) */
 async function menuAct(k,snap){if(k=="items"){const g=await itemMenu();if(g){if(g.go)await tp(g.go.map,g.go.x,g.go.y,g.go.dir||0);if(g.ev)await run(g.ev);return 1}}
@@ -59,12 +62,12 @@ function qDetail(k){const q=QS()[k],X=254,Y=14,DW=372,DH=452,IW=DW-36,LB=Y+DH-10
    if(y+L.sz<=LB)tx(dn[i]?"✔":i==cur?"▶":"▫",X+18,y,c,L.sz);
    for(const l of ls){if(y+L.sz<=LB)tx(l,X+18+28,y,c,L.sz);y+=L.lh}y+=4})}
  if(fin&&y+L.sz<=LB)tx("Quête terminée !",X+18,y+2,"#8e9",L.sz+2)}
-async function questMenu(){const Q=QS(),ids=Object.keys(Q).filter(qOn);if(!ids.length){toast("Aucune quête en cours");return}
+async function questMenu(){const Q=QS(),ids=Object.keys(Q).filter(qOn);if(!ids.length){se("Buzzer1");toast("Aucune quête en cours");return}
  let i0=0;for(;;){const j=await pick({items:ids.map(k=>({t:qCut(Q[k].n,qFin(k)?168:190,20),r:qFin(k)?"✔":""})),x:14,y:14,w:232,vis:Math.min(ids.length,14),i:i0,bg:i=>qDetail(ids[i])});if(j<0)return;i0=j}}
 async function formationMenu(){for(;;){const j=await pick({items:S.party.map((m,i)=>({t:(i<4?"● ":"○ ")+nm(m),r:"Niv "+m.lv})),x:RX,y:14,w:RW,bg:()=>panel("Choisissez un membre, puis la place à échanger.")});if(j<0)return;
  const k=await pick({items:S.party.map((m,i)=>({t:nm(m)+(i==j?" (choisi)":"")})),x:RX+20,y:50,w:RW,bg:()=>panel("Échanger avec…")});if(k<0||k==j)continue;[S.party[j],S.party[k]]=[S.party[k],S.party[j]];se("Decision1")}}
 const hasEv=it=>Array.isArray(it.ev)&&it.ev.length;
-async function itemMenu(){for(;;){const ids=Object.keys(DB.items).filter(k=>S.inv[k]);if(!ids.length){toast("Le sac est vide");return}
+async function itemMenu(){for(;;){const ids=Object.keys(DB.items).filter(k=>S.inv[k]);if(!ids.length){se("Buzzer1");toast("Le sac est vide");return}
  const j=await pick({items:ids.map(k=>({t:DB.items[k].n,ico:DB.items[k].ico,r:"×"+S.inv[k],dis:!["c","u"].includes(DB.items[k].t)&&!DB.items[k].go&&!hasEv(DB.items[k])})),x:RX,y:14,w:RW,vis:11,bg:i=>panel(DB.items[ids[i]].d)});
  if(j<0)return;const k=ids[j],it=DB.items[k];
  if(it.go||(hasEv(it)&&!(it.hp||it.mp||it.cure||it.rev))){if(it.go&&S.map==it.go.map){se("Buzzer1");toast("Vous y êtes déjà");continue}if(it.t=="c")addItem(k,-1);return{go:it.go,ev:it.ev}} /* go : téléportation, ev : événement ; t:"u" = réutilisable */ /* objet de téléportation : {map,x,y,dir} */
@@ -76,7 +79,7 @@ const SLN={w:"Arme",a:"Armure",x:"Accessoire"};
 async function equipMenu(){const m=await pickMember();if(m<0)return;const a=S.party[m];
  for(;;){const s=await pick({items:Object.keys(SLN).map(k=>({t:SLN[k],r:a.eq[k]?DB.items[a.eq[k]].n:"—"})),x:RX,y:14,w:RW,rh:38,bg:()=>panel()});if(s<0)return;
   const sl=Object.keys(SLN)[s],ids=Object.keys(DB.items).filter(k=>S.inv[k]&&DB.items[k].t==sl),list=ids.map(k=>({t:DB.items[k].n,ico:DB.items[k].ico,r:"×"+S.inv[k]}));if(a.eq[sl])list.push({t:"Retirer"});
-  if(!list.length){toast("Rien à équiper");continue}
+  if(!list.length){se("Buzzer1");toast("Rien à équiper");continue}
   const j=await pick({items:list,x:RX,y:14,w:RW,vis:9,bg:i=>{const id=i<ids.length?ids[i]:null,na={...a,eq:{...a.eq}};if(id)na.eq[sl]=id;else delete na.eq[sl];
    win(14,14,300,H-28);fc(DB.actors[a.id].face,28,28,72);tx(nm(a),112,36,"#ffd966",22);
    Object.keys(STN).forEach((k,n)=>{const y=130+n*50,o=st(a,k),v=st(na,k),d=v-o;tx(STN[k],34,y,"#9cf");tx(String(o),150,y,"#fff",20,"right");tx("→",168,y,"#889");tx(String(v),238,y,d>0?"#8f8":d<0?"#f88":"#fff",20,"right");if(d)tx((d>0?"▲ +":"▼ ")+d,296,y+4,d>0?"#8f8":"#f88",14,"right")})}});

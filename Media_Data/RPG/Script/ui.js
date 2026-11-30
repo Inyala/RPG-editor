@@ -46,21 +46,21 @@ const sbVal=(py,y,h,th)=>clamp((py-y-th/2)/Math.max(1,h-th),0,1);
 function pick(o){const it=o.items.map(x=>typeof x=="string"?{t:x}:x),n=it.length,cols=o.cols||1,rh=o.rh||30,rows=Math.ceil(n/cols),vis=Math.min(o.vis||rows,rows),w=o.w||220,fl=o.flat;
  let i=clamp(o.i||0,0,n-1),sc=0,acc=0,drag=false;const x=o.x==null?20:o.x,y=o.y==null?20:o.y,h=vis*rh+28,cw=(w-28)/cols-(rows>vis?10:0),m={cancelable:o.cancel!==false};
  const sbx=x+w-18,sby=y+14,sbh=vis*rh,sb=rows>vis,maxSc=rows-vis;sc=clamp((i/cols|0)-vis+1,0,Math.max(0,maxSc));
- const rowAt=p=>{for(let r=sc;r<sc+vis;r++)for(let c=0;c<cols;c++){const k=r*cols+c;if(k<n&&hit(p,x+10+c*cw,y+14+(r-sc)*rh,cw,rh))return k}return -1};
+ let tsel=-1;const rowAt=p=>{for(let r=sc;r<sc+vis;r++)for(let c=0;c<cols;c++){const k=r*cols+c;if(k<n&&hit(p,x+10+c*cw,y+14+(r-sc)*rh,cw,rh))return k}return -1};
  const th=()=>Math.max(30,sbh*vis/rows);
  m.update=function(){let d=0;if(trg.up)d=-cols;if(trg.down)d=cols;if(cols>1&&trg.left)d=-1;if(cols>1&&trg.right)d=1;
-  if(d){let j=i+d;if(cols==1)j=(j+n)%n;if(j>=0&&j<n){i=j;se("Cursor1");const r=i/cols|0;if(r<sc)sc=r;if(r>=sc+vis)sc=r-vis+1}}
+  if(d){tsel=-1;let j=i+d;if(cols==1)j=(j+n)%n;if(j>=0&&j<n){i=j;se("Cursor1");const r=i/cols|0;if(r<sc)sc=r;if(r>=sc+vis)sc=r-vis+1}}
   if((trg.pgl||trg.pgr)&&rows>vis){const j=clamp(i+(trg.pgr?1:-1)*vis*cols,0,n-1);if(j!=i){i=j;se("Cursor1");const r=i/cols|0;if(r<sc)sc=r;if(r>=sc+vis)sc=r-vis+1}}
   if(WHEEL)sc=clamp(sc+Math.sign(WHEEL),0,Math.max(0,maxSc));
   if(sb&&PD&&!drag&&hit(PD,sbx-14,sby-12,36,sbh+24))drag=true;
   if(drag){if(PM)sc=Math.round(sbVal(PM.y,sby,sbh,th())*maxSc);if(!PD)drag=false}
   else if(DRAGY&&sb){acc+=DRAGY;while(acc>rh){sc=Math.max(0,sc-1);acc-=rh}while(acc<-rh){sc=Math.min(maxSc,sc+1);acc+=rh}}
-  let k=-1;if(TAP&&!(sb&&TAP.x>sbx-14)){k=rowAt(TAP);if(k>=0)i=k}
+  let k=-1;if(TAP&&!(sb&&TAP.x>sbx-14)){k=rowAt(TAP);if(k>=0){const again=touchMode&&k===i&&tsel===k;i=k;if(touchMode&&!again){tsel=k;k=-1}else tsel=-1}} /* tactile : 1er appui = sélection, 2e appui sur la même ligne = validation */
   if(k>=0||trg.ok){if(it[i].dis)se("Buzzer1");else{se("Decision1");this.done(i)}}
   if(trg.cancel&&m.cancelable){se("Cancel1");this.done(-1)}};
  m.draw=function(){if(o.bg)o.bg(i);if(!fl)win(x,y,w,h);
   for(let r=sc;r<sc+vis;r++)for(let c=0;c<cols;c++){const k=r*cols+c;if(k>=n)break;const px=x+14+c*cw,py=y+14+(r-sc)*rh,q=it[k];
-   if(k==i)accent(px-4,py,cw,rh-2);let t0=px;if(q.ico!=null){ico(q.ico,px,py+2);t0+=28}
+   if(k==i)accent(px-4,py,cw,rh-2);let t0=px;
    const col=q.dis?"#778":(k==i?"#fff":"#dfe6ff");
    if(fl)tx(q.t,x+w/2,py+2,col,24,"center");else{tx(q.t,t0,py+3,col);if(q.r)tx(q.r,px+cw-12,py+3,q.dis?"#778":"#bde",20,"right")}}
   if(sb)scrollBar(sbx,sby,sbh,rows,vis,sc,drag);

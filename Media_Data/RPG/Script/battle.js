@@ -68,7 +68,7 @@ async function battle(tid,o={}){
  S.party.forEach(a=>a.psn=0);
  await fadeTo(1,250);B=null;scene="map";bgm(M.bgm);await fadeTo(0,300);return res}
 async function cmdMenu(a,back){for(;;){B.cur=a;
- const i=await pick({items:["Attaquer","Compétence","Objet","Défendre","Fuir"],x:12,y:H-130-5*30-34,w:170,cancel:back,i:CFG.remember?(a.lc||0):0});
+ const i=await pick({items:[{t:"Attaquer"},{t:"Compétence",dis:!skillsOf(a).length},{t:"Objet",dis:!Object.keys(DB.items).some(k=>S.inv[k]&&battleItem(DB.items[k]))},{t:"Défendre"},{t:"Fuir",dis:!!B.boss}],x:12,y:H-130-5*30-34,w:170,cancel:back,i:CFG.remember?(a.lc||0):0});
  if(i<0)return"back";a.lc=i;
  if(i==0){const t=await pickEnemy();if(t)return{src:a,sk:"attack",t}}
  if(i==1){const ks=skillsOf(a),j=await pick({items:ks.map(k=>({t:DB.skills[k].n,ico:DB.skills[k].ico,r:DB.skills[k].mp+" PM",dis:a.mp<DB.skills[k].mp})),x:190,y:H-130-Math.min(ks.length,6)*30-34,w:330,vis:6});
@@ -79,9 +79,9 @@ async function cmdMenu(a,back){for(;;){B.cur=a;
   if(j>=0){const it=DB.items[ids[j]],nt=!(it.hp||it.mp||it.cure||it.rev),t=nt?null:await pickAlly();if(nt||t)return{src:a,item:ids[j],t}}}
  if(i==3)return{src:a,guard:1};if(i==4)return{src:a,esc:1}}}
 const pickAlly=async()=>{const i=await pick({items:S.party.map(a=>({t:nm(a),r:a.hp+"/"+st(a,"hp")})),x:190,y:H-130-S.party.length*30-34,w:300});return i<0?null:S.party[i]};
-function pickEnemy(){const al=B.en.map((e,k)=>e.hp>0?k:-1).filter(k=>k>=0);let i=al[0];
- return modal({cancelable:true,update(){const p=al.indexOf(i);if(trg.left||trg.up){i=al[(p+al.length-1)%al.length];se("Cursor1")}if(trg.right||trg.down){i=al[(p+1)%al.length];se("Cursor1")}
-  if(TAP){const k=al.find(k=>{const e=B.en[k];return hit(TAP,e.bx-8,e.by-8,e.bw+16,e.bh+16)});if(k!=null){se("Decision1");this.done(B.en[k]);return}}
+function pickEnemy(){const al=B.en.map((e,k)=>e.hp>0?k:-1).filter(k=>k>=0);let i=al[0],ts=null;
+ return modal({cancelable:true,update(){const p=al.indexOf(i);if(trg.left||trg.up){ts=null;i=al[(p+al.length-1)%al.length];se("Cursor1")}if(trg.right||trg.down){ts=null;i=al[(p+1)%al.length];se("Cursor1")}
+  if(TAP){const k=al.find(k=>{const e=B.en[k];return hit(TAP,e.bx-8,e.by-8,e.bw+16,e.bh+16)});if(k!=null){if(touchMode&&ts!==k){ts=k;i=k;se("Cursor1");return}se("Decision1");this.done(B.en[k]);return}}
   if(trg.ok){se("Decision1");this.done(B.en[i])}if(trg.cancel){se("Cancel1");this.done(null)}},
   draw(){const e=B.en[i];win(W/2-110,8,220,40);tx(e.n,W/2,16,"#fff",20,"center");tx("▼",e.px,e.py-(e.hh||80)-26,"#ff0",24,"center");backBtn()}})}
 function drawBattle(){
