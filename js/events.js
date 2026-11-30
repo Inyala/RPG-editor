@@ -20,9 +20,9 @@ function condEd(o,t){
    left.length&&sel(left,'',k=>{if(k){o[k]=cdef(k);t();draw()}},' Condition…'));
  };draw();return box;
 }
-const CMD={say:' Message',ask:' Choix',if:' Condition',sw:' Interrupteur',gold:' Or',xp:' Gagner de l’XP',openmenu:' Ouvrir le menu',savemenu:' Ouvrir le menu Sauvegarder',menu:' Afficher/masquer une entrée du menu',item:' Objet',heal:' Soigner l’équipe',join:' Recruter',tp:' Téléporter',battle:' Combat',shop:' Boutique',bgm:' Musique',me:' Jingle (ME)',se:' Son (SE)',wait:' Attendre',fade:' Fondu',shake:' Secousse',flash:' Flash',weather:' Météo',qstart:' Quête : commencer',qstep:' Quête : mettre à jour (étape)',qdone:' Quête : terminer',qreset:' Quête : retirer / réinitialiser',ending:' Fin du jeu'};
+const CMD={say:' Message',ask:' Choix',if:' Condition',sw:' Interrupteur',gold:' Or',xp:' Gagner de l’XP',openmenu:' Ouvrir le menu',savemenu:' Ouvrir le menu Sauvegarder',menu:' Afficher/masquer une entrée du menu',item:' Objet',heal:' Soigner l’équipe',join:' Recruter',leave:' Retirer de l’équipe',balloon:' Ballon (émoticône)',tp:' Téléporter',battle:' Combat',shop:' Boutique',bgm:' Musique',me:' Jingle (ME)',se:' Son (SE)',wait:' Attendre',fade:' Fondu',shake:' Secousse',flash:' Flash',weather:' Météo',qstart:' Quête : commencer',qstep:' Quête : mettre à jour (étape)',qdone:' Quête : terminer',qreset:' Quête : retirer / réinitialiser',ending:' Fin du jeu'};
 const QCMD=['qstart','qstep','qdone','qreset'];
-const CMD_DEF={openmenu:['openmenu'],qstart:['qstart',''],qstep:['qstep','',0,1],qdone:['qdone',''],qreset:['qreset',''],say:['say','','Texte'],ask:['ask',['Oui','Non'],[[],[]]],if:['if',{},[],[]],sw:['sw',''],gold:['gold',10],xp:['xp',50],menu:['menu','quests',1],item:['item','',1],tp:['tp','',0,0,0],battle:['battle',''],shop:['shop',[]],wait:['wait',500],fade:['fade',1],shake:['shake',8],weather:['weather','rain']};
+const CMD_DEF={openmenu:['openmenu'],qstart:['qstart',''],qstep:['qstep','',0,1],qdone:['qdone',''],qreset:['qreset',''],say:['say','','Texte'],ask:['ask',['Oui','Non'],[[],[]]],if:['if',{},[],[]],sw:['sw',''],gold:['gold',10],xp:['xp',50],menu:['menu','quests',1],item:['item','',1],tp:['tp','',0,0,0],battle:['battle',''],shop:['shop',[]],wait:['wait',500],fade:['fade',1],shake:['shake',8],weather:['weather','rain'],balloon:['balloon','this',0,1],leave:['leave','']};
 const lab=(t,...e)=>h('label',{},t,...e);
 function names(){const s=new Set(Object.values(P.db.actors||{}).map(a=>a.n));Object.values(P.maps).forEach(m=>walk(m,v=>{if(Array.isArray(v)&&v[0]==='say'&&v[1])s.add(v[1])}));return[...s]}
 const BODY={
@@ -32,6 +32,11 @@ const BODY={
  qreset:(c,t)=>[lab('Quête',sel(dbOpts('quests'),c[1],v=>{c[1]=v;t()},'(choisir)')),h('small',{},'Retire la quête du menu et décoche toutes ses étapes (hors interrupteurs).')],
  qstep:(c,t)=>{const box=h('div',{}),draw=()=>{const q=(P.db.quests||{})[c[1]],stp=((q&&q.steps)||[]).map((x,i)=>[i,(i+1)+'. '+((Array.isArray(x)?x[0]:x.text)||'')]);
    fillBox(box,lab('Quête',sel(dbOpts('quests'),c[1],v=>{c[1]=v;c[2]=0;t();draw()},'(choisir)')),h('div',{class:'row'},lab('Étape',sel(stp,c[2]??0,v=>{c[2]=+v;t()})),lab('Action',sel([[1,'Cochée (terminée)'],[0,'Décochée']],c[3]===0?0:1,v=>{c[3]=+v;t()}))))};draw();return[box]},
+ balloon:(c,t)=>{const m=typeof cur==='function'?cur():null,evs=(m&&m.events)||[],box=h('div',{}),NAMES=['Exclamation','Question','Musique','Cœur','Colère','Goutte','Toile','Silence','Ampoule','Zzz'];
+  const draw=()=>{const tg=[['player','Joueur'],['this','Cet événement'],...evs.map((e,i)=>[i+1,'Événement '+(i+1)+' ('+e.x+','+e.y+')'])];
+   const pick=h('div',{class:'row',style:'flex-wrap:wrap;gap:4px'},...NAMES.map((n,i)=>{const cv=h('canvas',{width:32,height:32,style:'width:32px;height:32px;image-rendering:pixelated'}),im=P.img('Graphics/System/Balloon');if(im){const g=cv.getContext('2d');g.drawImage(im,3*32,i*32,32,32,0,0,32,32)}
+    return h('button',{class:(c[2]|0)===i?'on':'',title:n,onclick:()=>{c[2]=i;t();draw()}},im?cv:n)}));
+   fillBox(box,h('div',{class:'row'},lab('Qui',sel(tg,c[1]??'this',v=>{c[1]=(v==='player'||v==='this')?v:+v;t()})),lab('',h('input',{type:'checkbox',checked:c[3]!==0,onchange:e=>{c[3]=e.target.checked?1:0;t()}}),' Attendre la fin')),pick,h('small',{},'Le ballon apparaît au-dessus de la tête du joueur ou de l’événement choisi (comme RPG Maker).'))};draw();return[box]},
  savemenu:()=>[h('small',{},'Ouvre directement l’écran « Sauvegarder dans quel fichier ? » (idéal près d’un point de sauvegarde, d’un cristal, d’un lit…).')],
  menu:(c,t)=>[h('div',{class:'row'},lab('Entrée',sel([['items','Objets'],['equip','Équipement'],['status','Statut'],['quests','Quêtes'],['formation','Formation'],['save','Sauvegarder'],['settings','Réglages'],['title','Titre']],c[1],v=>{c[1]=v;t()})),lab('Action',sel([[1,'Afficher'],[0,'Masquer']],c[2]??1,v=>{c[2]=+v;t()})))],
  xp:(c,t)=>[h('div',{class:'row'},lab('XP',num(c[1],v=>{c[1]=Math.round(v);t()})),lab('Perso',sel(dbOpts('actors'),c[2]||'',v=>{c[2]=v;t()},'Toute l’équipe')))],
@@ -47,6 +52,7 @@ const BODY={
  gold:(c,t)=>[lab('Montant (négatif = retirer)',num(c[1],v=>{c[1]=v;t()}))],
  item:(c,t)=>[lab('Objet',sel(dbOpts('items'),c[1],v=>{c[1]=v;t()},'(choisir)')),lab('Quantité',num(c[2]??1,v=>{c[2]=v;t()}))],
  join:(c,t)=>[lab('Héros',sel(dbOpts('actors'),c[1],v=>{c[1]=v;t()},'(choisir)'))],
+leave:(c,t)=>[lab('Héros',sel(dbOpts('actors'),c[1],v=>{c[1]=v;t()},'(choisir)')),h('small',{},'Le héros quitte l’équipe. Le dernier membre ne peut pas partir. Pour un ballon, utilisez la commande « Ballon » juste avant.')],
  tp:(c,t)=>{const xi=num(c[2],v=>{c[2]=Math.round(v);t()}),yi=num(c[3],v=>{c[3]=Math.round(v);t()});return[lab('Carte',sel(P.sys.maps,c[1],v=>{c[1]=v;t()},'(choisir)')),h('div',{class:'row'},lab('x',xi),lab('y',yi),h('button',{title:'Choisir le point sur la carte',onclick:()=>c[1]&&pickPoint(c[1],c[2],c[3],(x,y)=>{c[2]=x;c[3]=y;xi.value=x;yi.value=y;t()})},' Carte'),lab('Direction',sel(DIRS,c[4]??0,v=>{c[4]=+v;t()})))]},
  battle:(c,t)=>{const o=c[2]=c[2]||{},cl=()=>{if(!Object.keys(o).length)c[2]=undefined;trim(c);t()},bb=o.bb||['',''];
   return[lab('Groupe d’ennemis',sel(Object.entries(P.db.troops||{}).map(([k,v])=>[k,k+' — '+(v.e||[]).join(', ')]),c[1],v=>{c[1]=v;t()},'(choisir)')),

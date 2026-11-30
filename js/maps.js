@@ -3,7 +3,7 @@ const TS=32,M={id:null,tool:'pen',li:0,ch:'g',undo:[],z:1,hide:{}};
 /* li : -1 = sol, 0..n-1 = couches d'objets (0 = « Couche objet 1 », la plus basse). Les couches d'objets sont empilées dans l'ordre. */
 const cur=()=>P.maps[M.id];
 const lrows=(m,li)=>li<0?m.ground:(m.layers[li]||m.layers[0]).rows,lname=(m,li)=>li<0?'Sol':(m.layers[li]||{}).n;
-const clampLi=m=>{if(M.li>=m.layers.length)M.li=m.layers.length-1;if(M.li<-1)M.li=-1};
+const clampLi=m=>{if(M.li>=m.layers.length)M.li=m.layers.length-1;if(M.li<-2)M.li=-2};
 const allRows=m=>[m.ground,...m.layers.map(l=>l.rows)];
 /* découpe d'une feuille : 8 colonnes si largeur ≤ 384, sinon 16 (256→32 px, 384→48 px, 512→32 px, 768→48 px) ; dessinée en 32 px */
 const sheetCols=w=>w<=384?8:16;
@@ -20,8 +20,8 @@ function drawTiles(g,m,o={}){
  if(m.par&&m.par.i){const im=P.img('Graphics/Parallaxes/'+m.par.i);if(im){g.globalAlpha=.55;const s=Math.max(w*TS/im.naturalWidth,hh*TS/im.naturalHeight);g.drawImage(im,0,0,im.naturalWidth*s,im.naturalHeight*s);g.globalAlpha=1}}
  const al=li=>o.dim&&M.li!==li?.4:1;
  if(!(o.hide&&o.hide.g))rowsDraw(m.ground,al(-1));
- m.layers.forEach((l,i)=>{if(!l.top&&!(o.hide&&o.hide[i]))rowsDraw(l.rows,al(i))});
- return()=>m.layers.forEach((l,i)=>{if(l.top&&!(o.hide&&o.hide[i]))rowsDraw(l.rows,al(i))}); // couches « au-dessus des personnages » : à dessiner après les événements
+ const evAt=m.evAt==null?m.layers.length:Math.min(m.evAt,m.layers.length);m.layers.forEach((l,i)=>{if(!(l.top||i>=evAt)&&!(o.hide&&o.hide[i]))rowsDraw(l.rows,al(i))});
+ return()=>m.layers.forEach((l,i)=>{if((l.top||i>=evAt)&&!(o.hide&&o.hide[i]))rowsDraw(l.rows,al(i))}); // couches « au-dessus des personnages » : à dessiner après les événements
 }
 const routeColor='#ffd23a';
 function drawRoute(g,rt,alpha=1,sel){if(!rt||!rt.length)return;g.save();g.globalAlpha=alpha;
@@ -34,15 +34,15 @@ function draw(){
  clampLi(m);const w=m.ground[0].length,hh=m.ground.length;cv.width=w*TS;cv.height=hh*TS;cv.style.width=w*TS*M.z+'px';cv.style.height=hh*TS*M.z+'px';
  const top=drawTiles(g,m,{dim:M.dimOn,hide:M.hide});
  const evPage=ev=>{const base=ev.pages.filter(p=>!p.if||!Object.keys(p.if).length);return base.length?base[base.length-1]:null}; // page affichée au début de la partie (aucune condition remplie)
- (m.events||[]).forEach((ev,i)=>{const x=ev.x*TS,y=ev.y*TS,p=M.pv===false?ev.pages.find(p=>p.s):evPage(ev),vis=p&&p.s;
+ (M.hide.e?[]:(m.events||[])).forEach((ev,i)=>{const x=ev.x*TS,y=ev.y*TS,p=M.pv===false?ev.pages.find(p=>p.s):evPage(ev),vis=p&&p.s;
   if(vis)spr(g,p.s,p.f,x,y,ev.d);
   if(M.pv===false||!vis){g.fillStyle='rgba(60,140,255,.25)';g.fillRect(x+1,y+1,TS-2,TS-2);g.strokeStyle='#4af';g.lineWidth=2;g.strokeRect(x+1,y+1,TS-2,TS-2);g.fillStyle='#fff';g.font='10px Seg,sans-serif';g.fillText(i+1,x+3,y+11);}
   else{g.fillStyle='rgba(20,60,160,.85)';g.fillRect(x,y,12,10);g.fillStyle='#fff';g.font='9px Seg,sans-serif';g.fillText(i+1,x+2,y+8);}});
  top();
  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.beginPath();
  for(let x=0;x<=w;x++){g.moveTo(x*TS+.5,0);g.lineTo(x*TS+.5,hh*TS)}for(let y=0;y<=hh;y++){g.moveTo(0,y*TS+.5);g.lineTo(w*TS,y*TS+.5)}g.stroke();
- for(const ev of m.events||[])for(const p of ev.pages)if(p.wander&&p.wm==='path')drawRoute(g,p.rt,.55); // chemins prédéfinis des événements
- const s=P.sys.start;if(s.map===M.id){g.fillStyle='#fd3';g.font='bold 20px Seg,sans-serif';g.fillText('\u2605',s.x*TS+8,s.y*TS+24)}
+ if(!M.hide.e)for(const ev of m.events||[])for(const p of ev.pages)if(p.wander&&p.wm==='path')drawRoute(g,p.rt,.55); // chemins prédéfinis des événements
+ const s=P.sys.start;if(s.map===M.id&&(M.li===-2||M.tool==='start')){g.fillStyle='rgba(255,221,51,.28)';g.fillRect(s.x*TS+1,s.y*TS+1,TS-2,TS-2);g.strokeStyle='#fd3';g.lineWidth=2;g.strokeRect(s.x*TS+1,s.y*TS+1,TS-2,TS-2);g.fillStyle='#fd3';g.font='bold 20px Seg,sans-serif';g.fillText('\u2605',s.x*TS+8,s.y*TS+24)} // le joueur n'apparaît que sur la couche spéciale (ou avec l'outil Départ) ; ses réglages sont dans Propriétés
  if(M.rs){const[a,b]=M.rs,[c,d]=M.re||M.rs;g.strokeStyle='#ff0';g.lineWidth=2;g.strokeRect(Math.min(a,c)*TS+1,Math.min(b,d)*TS+1,(Math.abs(a-c)+1)*TS-2,(Math.abs(b-d)+1)*TS-2)}
 }
 const RO=()=>{if(!document.body.classList.contains('ro'))return false;P.say&&P.say(' Lecture seule : cliquez sur le cadenas pour modifier');return true};
@@ -113,11 +113,16 @@ function tilePicker(){
   const mx=Math.min(...cells.map(q=>q.x)),my=Math.min(...cells.map(q=>q.y));cells=cells.map(q=>({x:q.x-mx,y:q.y-my,n:q.n}));
   const r={s:sn,w:Math.max(...cells.map(q=>q.x))+1,h:Math.max(...cells.map(q=>q.y))+1,cells,b:M.lb?1:0,d:0};
   recProps(r,v=>{M.lb=v.b;recUse(recAdd(v));d.close();pal();draw()})};
- let selOn=false;const chk=h('input',{type:'checkbox',onchange:e=>{selOn=e.target.checked;cv.style.touchAction=selOn?'none':'auto';cv.style.cursor=selOn?'crosshair':'';a=b=null;show()}});
- cv.style.touchAction='auto';cv.onpointerdown=e=>{if(!selOn)return;e.preventDefault();cv.setPointerCapture(e.pointerId);dn=true;a=b=cell(e);show()};cv.onpointermove=e=>{if(selOn&&dn){b=cell(e);show()}};cv.onpointerup=()=>{if(!dn)return;dn=false;finish()};cv.onpointercancel=()=>{dn=false;a=b=null;show()};
+ /* Sélection comme la planche des événements : TOUCHER une tuile = elle est choisie tout de suite (la planche défile au doigt / à la molette). Rectangle : case cochée, ou Maj + glisser à la souris. */
+ let selOn=false,tap=null;const chk=h('input',{type:'checkbox',onchange:e=>{selOn=e.target.checked;cv.style.touchAction=selOn?'none':'auto';cv.style.cursor=selOn?'crosshair':'';a=b=null;show()}});
+ cv.style.touchAction='auto';
+ cv.onpointerdown=e=>{if(selOn||e.shiftKey){e.preventDefault();cv.setPointerCapture(e.pointerId);dn=true;a=b=cell(e);show();return}tap={x:e.clientX,y:e.clientY,id:e.pointerId}};
+ cv.onpointermove=e=>{if(dn){b=cell(e);show()}else if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null};
+ cv.onpointerup=e=>{if(dn){dn=false;finish();return}if(tap&&tap.id===e.pointerId){tap=null;a=b=cell(e);show();finish()}};
+ cv.onpointercancel=()=>{dn=false;tap=null;a=b=null;show()};
  d.onclose=()=>{P.hook=null};P.hook=show;
  d.replaceChildren(h('h3',{},'Choisir des tuiles'),h('div',{class:'row'},sel(sheets,sn,v=>{sn=v;M.ps=v;a=b=null;show()}),h('button',{onclick:()=>d.close()},'Fermer')),
-  h('label',{class:'row selchk'},chk,h('b',{},' Sélectionner des tuiles'),h('small',{},'décoché : la planche défile')),h('small',{},'Cochez la case, puis touchez une tuile ou glissez un rectangle : un menu règle la solidité et les dégâts.'),h('div',{class:'sheet'},cv));
+  h('label',{class:'row selchk'},chk,h('b',{},' Mode rectangle'),h('small',{},'décoché : toucher = choisir une tuile, glisser = faire défiler')),h('small',{},'Touchez une tuile pour la choisir (ou cochez « Mode rectangle » / Maj + glisser pour un groupe) : un menu règle ensuite la solidité et les dégâts.'),h('div',{class:'sheet'},cv));
  show();d.showModal()}
 function pal(){
  const box=$('pal'),fl=M.rf||'all',L=(M.rec||[]).filter(r=>fl==='all'||recKind(r)===fl),cr=(M.rec||[]).find(r=>recSig(r)===M.rid);
@@ -145,15 +150,19 @@ const restore=(s,m)=>{m.ground=s.g;m.layers=JSON.parse(s.l);m.events=JSON.parse(
 const redo=()=>{const s=(M.redo||[]).pop(),m=cur();if(!s||!m)return;M.undo.push(cap(m));restore(s,m)};
 const undo=()=>{const s=M.undo.pop(),m=cur();if(!s)return;(M.redo=M.redo||[]).push(cap(m));restore(s,m)};
 function stamp(x,y){if(M.stamp){for(const[dx,dy,c]of M.stamp.cells)put(x+dx,y+dy,c);return}put(x,y,M.ch)}
-function put(x,y,c,li){const m=cur(),L=lrows(m,li==null?M.li:li);if(!L[y]||x<0||x>=L[y].length)return;L[y]=L[y].slice(0,x)+c+L[y].slice(x+1)}
+function put(x,y,c,li){if((li==null?M.li:li)===-2)return;const m=cur(),L=lrows(m,li==null?M.li:li);if(!L[y]||x<0||x>=L[y].length)return;L[y]=L[y].slice(0,x)+c+L[y].slice(x+1)}
 function fill(x,y,c){const m=cur(),L=lrows(m,M.li),w=L[0].length,t=L[y][x];if(t===c)return;const st=[[x,y]];while(st.length){const[a,b]=st.pop();if(a<0||b<0||a>=w||b>=L.length||L[b][a]!==t)continue;L[b]=L[b].slice(0,a)+c+L[b].slice(a+1);st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
 function cellOf(e){const m=cur(),cv=$('cv'),r=cv.getBoundingClientRect(),cl=(v,n)=>Math.max(0,Math.min(n-1,v));M.cx=cl(Math.floor((e.clientX-r.left)*cv.width/r.width/TS),m.ground[0].length);M.cy=cl(Math.floor((e.clientY-r.top)*cv.height/r.height/TS),m.ground.length);return[M.cx,M.cy]}
-function rect(){const[a,b]=M.rs,[c,d]=M.re,x0=Math.min(a,c),x1=Math.max(a,c),y0=Math.min(b,d),y1=Math.max(b,d);M.rs=M.re=null;if(!(M.li<0&&M.ch==='.'))for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(M.mode!=='edge'||x===x0||x===x1||y===y0||y===y1)put(x,y,M.ch);P.touch();draw()}
-function border(){const m=cur();if(!m||(M.li<0&&M.ch==='.'))return;snap();const w=m.ground[0].length,hh=m.ground.length;for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(x===0||y===0||x===w-1||y===hh-1)put(x,y,M.ch);P.touch();draw()}
+function rect(){if(M.li===-2){M.rs=M.re=null;draw();return}const[a,b]=M.rs,[c,d]=M.re,x0=Math.min(a,c),x1=Math.max(a,c),y0=Math.min(b,d),y1=Math.max(b,d);M.rs=M.re=null;if(!(M.li<0&&M.ch==='.'))for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(M.mode!=='edge'||x===x0||x===x1||y===y0||y===y1)put(x,y,M.ch);P.touch();draw()}
+function border(){const m=cur();if(!m||M.li===-2||(M.li<0&&M.ch==='.'))return;snap();const w=m.ground[0].length,hh=m.ground.length;for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(x===0||y===0||x===w-1||y===hh-1)put(x,y,M.ch);P.touch();draw()}
 function act(e,first){
  const m=cur();if(!m)return;const cv=$('cv'),r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*cv.width/r.width/TS),y=Math.floor((e.clientY-r.top)*cv.height/r.height/TS);
  if(x<0||y<0||y>=m.ground.length||x>=m.ground[0].length)return;const t=M.tool;
- if(t==='ev'){if(!first)return;m.events=m.events||[];let ev=m.events.find(v=>v.x===x&&v.y===y);if(!ev){snap();ev={x,y,pages:[{c:[]}]};m.events.push(ev);P.touch()}draw();openEvent(m,ev);return}
+ if(M.li===-2&&t!=='ev'&&t!=='start'){if(first)P.say&&P.say('Couche spéciale : on y place et déplace les événements et le joueur. Choisissez une couche de tuiles pour dessiner.');return}
+ if(t==='ev'){if(!first)return;m.events=m.events||[];const st=P.sys.start;
+  if(st.map===M.id&&st.x===x&&st.y===y){M.dr={pl:1,moved:0};return} // le joueur : seulement déplaçable
+  let ev=m.events.find(v=>v.x===x&&v.y===y);if(ev){M.dr={ev,moved:0};return}
+  snap();ev={x,y,pages:[{c:[]}]};m.events.push(ev);P.touch();draw();openEvent(m,ev);return}
  if(t==='start'){if(first){P.sys.start={...P.sys.start,map:M.id,x,y};P.touch();draw()}return}
  if(first)snap();
  if(t==='fill'){if(first&&!(M.li<0&&M.ch==='.'))fill(x,y,M.ch)}
@@ -167,17 +176,24 @@ function layersChanged(){if(layersDlg&&layersDlg.open)layersDlg.redraw();layerSe
 function newLayerName(m){let n=m.layers.length+1;const used=new Set(m.layers.map(l=>l.n));while(used.has('Couche objet '+n))n++;return'Couche objet '+n}
 function addLayer(m,at){const w=m.ground[0].length,hh=m.ground.length;snap();m.layers.splice(at==null?m.layers.length:at,0,{n:newLayerName(m),rows:Array(hh).fill('.'.repeat(w))});M.li=at==null?m.layers.length-1:at;P.touch();layersChanged();draw()}
 function moveLayer(m,i,d){const j=i+d;if(j<0||j>=m.layers.length)return;snap();[m.layers[i],m.layers[j]]=[m.layers[j],m.layers[i]];if(M.li===i)M.li=j;else if(M.li===j)M.li=i;P.touch();layersChanged();draw()}
+/* hauteur de la ligne « Événements & Joueur » : nombre de couches dessinées sous les personnages */
+function setEvAt(m,v){m.evAt=Math.max(0,Math.min(m.layers.length,v));P.touch();layersChanged();draw()}
 function delLayer(m,i){if(m.layers.length<2)return Big.show('Impossible','Une carte garde toujours au moins une couche d’objets.',{icon:'\uE7BA',cls:'warn',buttons:[{t:'OK',cls:'on'}]});
  const used=m.layers[i].rows.some(r=>/[^.]/.test(r));const go=()=>{snap();m.layers.splice(i,1);if(M.li>=i)M.li=Math.max(-1,M.li-1);if(M.li<0&&M.li!==-1)M.li=0;P.touch();layersChanged();draw()};
  if(used)Big.ask('Supprimer la couche','« '+m.layers[i].n+' » contient des tuiles. La supprimer quand même ?','Supprimer','Garder').then(y=>y&&go());else go()}
+/* panneau déplaçable par son titre (bureau uniquement) */
+function dragDlg(d){d.addEventListener('pointerdown',e=>{if(!e.target.closest('.row.top')||e.target.closest('button,input,select,textarea')||innerWidth<700)return;
+ const r=d.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top;Object.assign(d.style,{position:'fixed',margin:'0',left:r.left+'px',top:r.top+'px'});
+ const mv=ev=>{d.style.left=Math.max(0,Math.min(innerWidth-120,ev.clientX-ox))+'px';d.style.top=Math.max(0,Math.min(innerHeight-40,ev.clientY-oy))+'px'};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)})}
 function layersDialog(){
  const m=cur();if(!m)return;
- if(!layersDlg){layersDlg=h('dialog',{class:'pp free ly'});document.body.append(layersDlg)}
+ if(!layersDlg){layersDlg=h('dialog',{class:'pp free ly'});document.body.append(layersDlg);dragDlg(layersDlg)}
  const d=layersDlg,box=h('div',{class:'lylist'});
  d.redraw=()=>{const m=cur();if(!m)return;clampLi(m);
   const row=(li,name,fixed)=>{const act=M.li===li,key=li<0?'g':li;
    return h('div',{class:'lyrow'+(act?' on':'')},
-    h('button',{class:'ico'+(act?' on':''),title:'Dessiner sur cette couche',onclick:()=>{M.li=li;layersChanged();draw()}},act?'\uE73E':'\uE739'),
+    h('button',{class:'ico'+(act?' on':''),title:'Dessiner sur cette couche',onclick:()=>useLayer(li)},act?'\uE73E':'\uE739'),
     h('button',{class:'ico',title:M.hide[key]?'Afficher dans l’éditeur':'Masquer dans l’éditeur (le jeu n’est pas modifié)',onclick:()=>{M.hide[key]=!M.hide[key];layersChanged();draw()}},M.hide[key]?'\uE7B3\u2715':'\uE7B3'),
     fixed?h('b',{class:'lyname'},name):h('input',{class:'lyname',value:name,onchange:e=>{m.layers[li].n=e.target.value.trim()||newLayerName(m);P.touch();layersChanged()}}),
     !fixed&&h('button',{class:'ico'+(m.layers[li].top?' on':''),title:'Dessinée AU-DESSUS des personnages (toits, cimes d’arbres…)',onclick:()=>{m.layers[li].top=m.layers[li].top?0:1;if(!m.layers[li].top)delete m.layers[li].top;P.touch();layersChanged();draw()}},'\uE74A\uE7B8'),
@@ -185,14 +201,19 @@ function layersDialog(){
     !fixed&&h('button',{class:'ico',title:'Descendre',disabled:li<=0,onclick:()=>moveLayer(m,li,-1)},'\uE74B'),
     !fixed&&h('button',{class:'ico x',title:'Supprimer la couche',onclick:()=>delLayer(m,li)},'\uE74D'),
     fixed&&h('small',{},'toujours en bas'))};
-  const rows=[];for(let i=m.layers.length-1;i>=0;i--)rows.push(row(i,m.layers[i].n,false));rows.push(row(-1,'Sol',true));
+  const n=(m.events||[]).length,evAt=m.evAt==null?m.layers.length:Math.min(m.evAt,m.layers.length),act=M.li===-2;
+   const evRow=h('div',{class:'lyrow sp'+(act?' on':'')},h('button',{class:'ico'+(act?' on':''),title:'Placer et déplacer les événements et le joueur',onclick:()=>useLayer(-2)},act?'\uE73E':'\uE739'),h('button',{class:'ico',title:M.hide.e?'Afficher les événements dans l’éditeur':'Masquer les événements dans l’éditeur (le jeu n’est pas modifié)',onclick:()=>{M.hide.e=!M.hide.e;layersChanged();draw()}},M.hide.e?'\uE7B3\u2715':'\uE7B3'),h('b',{class:'lyname'},'Événements & Joueur'),h('small',{},n+' événement'+(n>1?'s':'')),h('button',{class:'ico',title:'Monter : passer au-dessus de la couche suivante',disabled:evAt>=m.layers.length,onclick:()=>setEvAt(m,evAt+1)},'\uE74A'),h('button',{class:'ico',title:'Descendre : passer sous la couche précédente',disabled:evAt<=0,onclick:()=>setEvAt(m,evAt-1)},'\uE74B'));
+   const rows=[];if(evAt>=m.layers.length)rows.push(evRow);
+   for(let i=m.layers.length-1;i>=0;i--){rows.push(row(i,m.layers[i].n,false));if(i===evAt)rows.push(evRow)}
+  rows.push(row(-1,'Sol',true));
   fillBox(box,...rows)};
  d.replaceChildren(h('div',{class:'row top'},h('b',{},'\uE81E Couches de la carte'),h('button',{class:'on',onclick:()=>addLayer(cur())},'\uE710 Couche d’objets'),h('button',{onclick:()=>d.close()},'\uE73E Fermer')),
-  h('small',{},'Du dessus (haut de la liste) vers le dessous. Utilisez les flèches pour changer l’ordre de superposition. La couche cochée est celle où l’on dessine.'),
+  h('small',{},'Du dessus (haut de la liste) vers le dessous. Utilisez les flèches pour changer l’ordre de superposition. La couche cochée est celle où l’on dessine. La couche spéciale « Événements & Joueur » (toujours au-dessus) sert à placer et déplacer les événements et le point de départ du joueur.'),
   box,h('label',{class:'row'},h('input',{type:'checkbox',checked:!!M.dimOn,onchange:e=>{M.dimOn=e.target.checked;draw()}}),' Estomper les autres couches pendant le dessin'));
  d.redraw();d.showModal()}
+function useLayer(li){M.li=li;const bt=n=>document.querySelector('[data-tool="'+n+'"]');if(li===-2&&M.tool!=='ev'&&M.tool!=='start'){bt('ev')&&bt('ev').click()}else if(li!==-2&&(M.tool==='ev'||M.tool==='start')){bt('pen')&&bt('pen').click()}layersChanged();draw()}
 function layerSel(){const el=$('lysel');if(!el)return;const m=cur();if(!m)return;clampLi(m);
- const o=[];for(let i=m.layers.length-1;i>=0;i--)o.push([i,m.layers[i].n+(m.layers[i].top?' (dessus)':'')]);o.push([-1,'Sol']);
+ const o=[[-2,'Événements & Joueur']];for(let i=m.layers.length-1;i>=0;i--)o.push([i,m.layers[i].n+(m.layers[i].top?' (dessus)':'')]);o.push([-1,'Sol']);
  el.replaceChildren(...o.map(([v,t])=>h('option',{value:v},t)));el.value=M.li}
 
 /* ================= Propriétés de la carte (comme dans RPG Maker) ================= */
@@ -213,10 +234,13 @@ function mapProps(){
    row('Nom affiché dans le jeu',h('input',{value:m.dn||'',placeholder:m.name||'',onchange:e=>set('dn',e.target.value)})),
    h('label',{class:'mrow'},h('span',{}),h('span',{},h('input',{type:'checkbox',checked:!m.nopop,onchange:e=>set('nopop',e.target.checked?0:1)}),' Afficher le nom en entrant sur la carte')),
    row('Taille (cases)',h('span',{class:'row'},wi,'×',hi,h('button',{onclick:()=>{const w=Math.max(1,Math.round(+wi.value)),hh=Math.max(1,Math.round(+hi.value));if(w===W&&hh===H)return;if((w<W||hh<H)&&!confirm('Réduire la carte supprime les cases et événements hors de la nouvelle taille. Continuer ?'))return;resizeTo(w,hh);draw()}},'Appliquer'))),
+   (()=>{const st=P.sys.start,here=st.map===M.id,xi=num(st.x,()=>{},{min:0,step:1}),yi=num(st.y,()=>{},{min:0,step:1}),ap=()=>{P.sys.start={...P.sys.start,map:M.id,x:Math.max(0,Math.min(m.ground[0].length-1,Math.round(+xi.value)||0)),y:Math.max(0,Math.min(m.ground.length-1,Math.round(+yi.value)||0))};P.touch();window.draw();P.say&&P.say('Départ du joueur : '+M.id+' ('+P.sys.start.x+','+P.sys.start.y+')')};xi.onchange=yi.onchange=ap;
+    return h('div',{class:'sub'},h('b',{},'Joueur (point de départ de la partie)'),h('small',{},here?'Le joueur commence sur cette carte. Il se déplace sur la couche « Événements & Joueur » (glisser l’★) ou ici.':'Le joueur commence sur la carte « '+st.map+' ». Cliquez sur « Départ ici » pour le placer sur cette carte.'),
+     h('div',{class:'row'},'Colonne x',xi,'Ligne y',yi,sel([[0,'Bas'],[1,'Gauche'],[2,'Droite'],[3,'Haut']],st.dir|0,v=>{P.sys.start={...P.sys.start,dir:+v};P.touch()}),h('button',{class:here?'':'on',onclick:()=>{ap();draw()}},here?'Appliquer':'Départ ici')))})(),
    row('Note',h('textarea',{rows:3,value:m.note||'',placeholder:'Pense-bête pour vous (non affiché dans le jeu)',oninput:e=>set('note',e.target.value)})));
   else if(tab==='aud')fillBox(body,row('Musique (BGM)',selA('Audio/BGM/',m.bgm||'',v=>set('bgm',v),'(aucune)')),row('Ambiance (BGS)',selA('Audio/BGS/',m.bgs||'',v=>set('bgs',v),'(aucune)')),h('small',{},'Jouées automatiquement à l’arrivée sur la carte. Les sons se testent avec ▶.'));
   else if(tab==='bat'){const encBox=h('div',{class:'list'}),encDraw=()=>{fillBox(encBox);if(!m.enc)return;const t=m.enc.t=m.enc.t||[];
-    addKids(encBox,row('Une rencontre tous les ~ (pas)',num(m.enc.r,v=>{m.enc.r=Math.max(1,Math.round(v));P.touch()})),h('b',{},'Groupes d’ennemis possibles'),t.map((g,i)=>h('div',{class:'row'},sel(tr,g,v=>{t[i]=v;P.touch()}),XB(()=>{t.splice(i,1);P.touch();encDraw()}))),h('button',{onclick:()=>{t.push(tr[0]?.[0]);P.touch();encDraw()}},'\uE710 Groupe ennemi'))};
+    addKids(encBox,row('Pas minimum avant une rencontre',num(m.enc.min??5,v=>{m.enc.min=Math.max(0,Math.round(v));P.touch()})),row('Une rencontre tous les ~ (pas)',num(m.enc.r,v=>{m.enc.r=Math.max(1,Math.round(v));P.touch()})),h('b',{},'Groupes d’ennemis possibles'),t.map((g,i)=>h('div',{class:'row'},sel(tr,g,v=>{t[i]=v;P.touch()}),XB(()=>{t.splice(i,1);P.touch();encDraw()}))),h('button',{onclick:()=>{t.push(tr[0]?.[0]);P.touch();encDraw()}},'\uE710 Groupe ennemi'))};
    fillBox(body,row('Décor de combat — haut',selI('Battlebacks1/',(m.bb||[])[0]||'',v=>bbSet(0,v),'(par défaut)')),row('Décor de combat — bas',selI('Battlebacks2/',(m.bb||[])[1]||'',v=>bbSet(1,v),'(par défaut)')),
     h('label',{class:'mrow'},h('span',{}),h('span',{},h('input',{type:'checkbox',checked:!!m.enc,onchange:e=>{if(e.target.checked)m.enc={r:16,t:[]};else delete m.enc;P.touch();encDraw()}}),' Rencontres aléatoires')),encBox);encDraw()}
   else{const par=m.par||{},up=(k,v)=>{m.par=m.par||{};if(v===''||v==null)delete m.par[k];else m.par[k]=v;if(!m.par.i)delete m.par;P.touch();draw0()},draw0=()=>{};
@@ -255,13 +279,14 @@ function resize(){const m=cur();if(!m)return;const[w,hh]=(prompt('Nouvelle taill
 function buildMaps(){
  const bar=$('bar'),cv=$('cv'),tb=(t,l)=>h('button',{'data-tool':t,class:t===M.tool?'on':'',onclick:()=>{M.tool=t;cv.classList.toggle('nopan',t!=='pan');[...bar.querySelectorAll('[data-tool]')].forEach(b=>b.classList.toggle('on',b.dataset.tool===t))}},l);
  bar.append(tb('pen',' Crayon'),tb('fill',' Remplir'),tb('erase',' Gomme'),tb('rect',' Rectangle'),h('select',{onchange:e=>{M.mode=e.target.value}},h('option',{value:'fill'},'Rectangle plein'),h('option',{value:'edge'},'Contour seul')),h('button',{onclick:border},' Bordure de carte'),tb('ev',' Événement'),tb('start',' Départ'),tb('pan',' Déplacer'),
-  h('select',{id:'lysel',title:'Couche où l’on dessine',onchange:e=>{M.li=+e.target.value;layersChanged()}}),h('button',{title:'Gérer les couches (ordre, noms, visibilité)',onclick:layersDialog},'\uE81E'),h('button',{title:'Propriétés de la carte (audio, combats, image de sous-carte…)',onclick:mapProps},'\uE713'),
+  h('select',{id:'lysel',title:'Couche où l’on dessine',onchange:e=>useLayer(+e.target.value)}),h('button',{title:'Gérer les couches (ordre, noms, visibilité)',onclick:layersDialog},'\uE81E'),h('button',{title:'Propriétés de la carte (audio, combats, image de sous-carte…)',onclick:mapProps},'\uE713'),
   h('button',{onclick:evList,title:'Copier / coller / supprimer plusieurs événements'},' Événements'),h('button',{onclick:()=>{M.z=Math.max(.25,M.z/1.5);draw()}},''),h('button',{onclick:()=>{M.z=Math.min(4,M.z*1.5);draw()}},''),
   h('button',{class:'on',title:'Événements affichés comme dans le jeu (sans cadre)',onclick:e=>{M.pv=M.pv===false;e.target.classList.toggle('on',M.pv!==false);draw()}},' Aperçu jeu'),h('button',{onclick:resize,title:'Taille de la carte'},'\uE7A8'));
  let down=false;
  cv.addEventListener('pointerdown',e=>{if(M.tool==='pan'||!cur())return;e.preventDefault();down=true;cv.setPointerCapture(e.pointerId);const c=cellOf(e);if(M.tool==='rect'){snap();M.rs=M.re=c;draw();return}act(e,true);draw()});
- cv.addEventListener('pointermove',e=>{if(!down)return;if(M.tool==='rect'&&M.rs){M.re=cellOf(e);draw()}else if(M.tool==='pen'||M.tool==='erase'){act(e,false);draw()}});
- cv.addEventListener('pointerup',()=>{down=false;if(M.rs)rect()});cv.addEventListener('pointercancel',()=>down=false);
+ cv.addEventListener('pointermove',e=>{if(!down)return;if(M.dr){const[x,y]=cellOf(e),d=M.dr,o=d.pl?P.sys.start:d.ev;if(x===o.x&&y===o.y)return;if(!d.pl&&(cur().events||[]).some(v=>v!==d.ev&&v.x===x&&v.y===y))return;if(!d.snapped){snap();d.snapped=1}
+  if(d.pl)P.sys.start={...P.sys.start,map:M.id,x,y};else{o.x=x;o.y=y}d.moved=1;P.touch();draw();return}if(M.tool==='rect'&&M.rs){M.re=cellOf(e);draw()}else if(M.tool==='pen'||M.tool==='erase'){act(e,false);draw()}});
+ cv.addEventListener('pointerup',()=>{down=false;if(M.dr){const d=M.dr;M.dr=null;if(!d.moved&&d.ev)openEvent(cur(),d.ev);draw();return}if(M.rs)rect()});cv.addEventListener('pointercancel',()=>{down=false;M.dr=null});
  $('side').addEventListener('click',()=>{});
 }
 function refreshMaps(){M.ch=Object.keys(P.sys.legend)[0]||'.';M.stamp=null;maplist();selMap(P.maps[P.sys.start.map]?P.sys.start.map:P.sys.maps[0])}

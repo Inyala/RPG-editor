@@ -96,7 +96,7 @@ function obj(v,np,t){
   for(const k of Object.keys(v)){
    if(np.length===1&&HIDE.includes(k))continue;if(HK.includes(k))continue;
    const kl=ks?(opt(ks()).find(o=>o[0]===k)||[0,k])[1]:lbl(k,np),rm=ks||lv||(entry&&k!=='n');
-   box.append(h('div',{class:'frow'},lv?num(k,n=>{const es=Object.entries(v).map(([a,b])=>[a===k?String(n):a,b]);Object.keys(v).forEach(x=>delete v[x]);es.forEach(([a,b])=>v[a]=b);t()},{step:1,min:1,class:'num lv',title:'Niveau'}):h('span',{class:'fl'},kl),field(v,k,np,t),rm&&XB(()=>{delete v[k];t();draw()})));
+   box.append(h('div',{class:'frow'},lv?h('input',{type:'number',step:1,min:1,max:99,class:'num lv',title:'Niveau (validez avec Entrée ou en quittant le champ)',value:k,onchange:e=>{const n=Math.round(+e.target.value);if(!(n>=1)||n===+k){e.target.value=k;return}if(String(n) in v){e.target.value=k;P.say&&P.say('Une compétence existe déjà au niveau '+n);return}const es=Object.entries(v).map(([a,b])=>[a===k?String(n):a,b]).sort((x,y)=>x[0]-y[0]);Object.keys(v).forEach(x=>delete v[x]);es.forEach(([a,b])=>v[a]=b);t();draw()}}):h('span',{class:'fl'},kl),field(v,k,np,t),rm&&XB(()=>{delete v[k];t();draw()})));
   }
   let miss=null;
   if(ks)miss=opt(ks()).filter(o=>!(o[0] in v));
