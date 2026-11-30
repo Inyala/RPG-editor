@@ -162,3 +162,5 @@ dialog.rt{width:min(96vw,1100px);height:92dvh}.rtwrap{max-height:none;height:cal
 }
 @media(pointer:coarse){button,summary{touch-action:manipulation}}
 body{padding-bottom:env(safe-area-inset-bottom)}
+
+.lyrow.sp{border-style:dashed;border-color:#d9a93a}.lyrow.sp.on{background:#3a3220;border-color:#ffd23a}.lyrow.sp small{font-size:11px;opacity:.8;padding-right:4px}
