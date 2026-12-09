@@ -74,7 +74,7 @@ function pathStep(e,p){e.t=p.wt>0?p.wt:rnd(28,60);const R=p.rt,at=(x,y)=>R.find(
   if(!e.rv){const nx=e.x+DX[q[2]],ny=e.y+DY[q[2]];if(at(nx,ny))d=q[2];else e.rv=1}
   if(e.rv){const pr=R.find(r=>r[0]+DX[r[2]]==e.x&&r[1]+DY[r[2]]==e.y);if(pr)d=dirOf(pr[0]-e.x,pr[1]-e.y);else{e.rv=0;const nx=e.x+DX[q[2]],ny=e.y+DY[q[2]];if(at(nx,ny))d=q[2]}}}
  if(d<0)return;e.dr=d;const nx=e.x+DX[d],ny=e.y+DY[d];if(pass(nx,ny,e)){e.x=nx;e.y=ny;e.ox=-DX[d];e.oy=-DY[d]}}
-function arrive(){const dm=[G0[P.y]&&G0[P.y][P.x],...GL.map(l=>l.t[P.y]&&l.t[P.y][P.x])].reduce((a,t)=>a+((t&&t[3])|0),0);if(dm){for(const m of S.party)if(m.hp>0)m.hp=Math.max(1,m.hp-dm);se("Damage1")} /* tuile à dégâts : légende [feuille,n°,bloque,dégâts] */
+function arrive(){const dm=[G0[P.y]&&G0[P.y][P.x],...GL.map(l=>l.t[P.y]&&l.t[P.y][P.x])].reduce((a,t)=>a+((t&&t[3])|0),0);if(dm){for(const m of S.party)if(m.hp>0)m.hp=Math.max(1,m.hp-dm);se(SFX("damage"))} /* tuile à dégâts : légende [feuille,n°,bloque,dégâts] */
  for(const e of evs){const p=pg(e);if(p&&p.tr=="touch"&&e.x==P.x&&e.y==P.y){runEv(p);return}}
  if(M.enc&&++encSteps>(M.enc.min==null?5:M.enc.min)&&rnd(1,M.enc.r)==1){encSteps=0;act(async()=>{await battle(M.enc.t[rnd(0,M.enc.t.length-1)])})}}
 let CURE=null,BAL=[];
@@ -87,15 +87,15 @@ async function exec(c){const[op,a,b,d]=c;
   case"say":await say(a,b,d);break;
   case"ask":{const i=await pick({items:a,x:W-250,y:H-150-a.length*30-36,w:230,cancel:false});await run(b[i]||[]);break}
   case"sw":S.sw[a]=b!==false;break;
-  case"xp":{const up=[];for(const m of S.party){if(b&&m.id!=b)continue;const l0=m.lv;m.exp+=a;while(m.lv<30&&m.exp>=cum(m.lv+1)){m.lv++;m.hp=Math.min(st(m,"hp"),m.hp+DB.actors[m.id].g.hp);m.mp=Math.min(st(m,"mp"),m.mp+DB.actors[m.id].g.mp)}if(m.lv>l0)up.push(nm(m)+" passe au niveau "+m.lv+" !")}se("Up1");await say("","Gain d’expérience : "+a+" EXP."+(up.length?"\n"+up.join("\n"):""));break}
+  case"xp":{const up=[];for(const m of S.party){if(b&&m.id!=b)continue;const l0=m.lv;m.exp+=a;while(m.lv<30&&m.exp>=cum(m.lv+1)){m.lv++;m.hp=Math.min(st(m,"hp"),m.hp+DB.actors[m.id].g.hp);m.mp=Math.min(st(m,"mp"),m.mp+DB.actors[m.id].g.mp)}if(m.lv>l0)up.push(nm(m)+" passe au niveau "+m.lv+" !")}se(SFX("levelup"));await say("","Gain d’expérience : "+a+" EXP."+(up.length?"\n"+up.join("\n"):""));break}
   case"openmenu":await fieldMenu(a);break;
-  case"qstart":{const q=QS()[a];if(q&&!qOn(a)){qS()[a]=1;se("Item1");toast("Nouvelle quête : "+q.n)}break}
-  case"qstep":{const q=QS()[a];if(q){const key=a+":"+b;if(d===0)delete qD()[key];else{qD()[key]=1;if(!qOn(a))qS()[a]=1}se("Item1");toast("Quête mise à jour : "+q.n)}break}
-  case"qdone":{const q=QS()[a];if(q){qS()[a]=2;se("Up1");toast("Quête terminée : "+q.n)}break}
+  case"qstart":{const q=QS()[a];if(q&&!qOn(a)){qS()[a]=1;se(SFX("item"));toast("Nouvelle quête : "+q.n)}break}
+  case"qstep":{const q=QS()[a];if(q){const key=a+":"+b;if(d===0)delete qD()[key];else{qD()[key]=1;if(!qOn(a))qS()[a]=1}se(SFX("item"));toast("Quête mise à jour : "+q.n)}break}
+  case"qdone":{const q=QS()[a];if(q){qS()[a]=2;se(SFX("levelup"));toast("Quête terminée : "+q.n)}break}
   case"qreset":{if(QS()[a]){delete qS()[a];for(const k in qD())if(k.startsWith(a+":"))delete qD()[k]}break}
   case"menu":S.mh=S.mh||{};S.mh[a]=!b;break;
-  case"gold":S.gold+=a;se("Coin");await say("",(a>0?"Vous recevez ":"Vous perdez ")+Math.abs(a)+" po.");break;
-  case"item":addItem(a,b||1);se("Item1");await say("","Vous obtenez : "+DB.items[a].n+(b>1?" ×"+b:"")+" !");break;
+  case"gold":S.gold+=a;se(SFX("coin"));await say("",(a>0?"Vous recevez ":"Vous perdez ")+Math.abs(a)+" "+MONEY()+".");break;
+  case"item":addItem(a,b||1);se(SFX("item"));await say("","Vous obtenez : "+DB.items[a].n+(b>1?" ×"+b:"")+" !");break;
   case"heal":for(const m of S.party){m.hp=st(m,"hp");m.mp=st(m,"mp");m.psn=0}break;
   case"tp":await tp(a,b,d,c[4]);break;
   case"battle":await battle(a,b||{});break;
@@ -107,12 +107,12 @@ async function exec(c){const[op,a,b,d]=c;
   case"ending":{const E=SYS.end||{};await fadeTo(1,1200);if(E.me)me(E.me);endT=1;await sleep(E.dur||4500);endT=0;await fadeTo(0,800);break}
   case"balloon":{const o=a==="player"?P:a==="this"?CURE:evs[(a|0)-1];if(o){BAL=BAL.filter(q=>q.o!==o);BAL.push({o,ty:clamp(b|0,0,9),t0:performance.now()});if(d!==0)await sleep(1000)}break}
   case"savemenu":await saveMenu(grab());break}}
-async function tp(m,x,y,d){se("Teleport");await fadeTo(1,250);loadMap(m,x,y,d);await sleep(60);await fadeTo(0,250)}
+async function tp(m,x,y,d){se(SFX("teleport"));await fadeTo(1,250);loadMap(m,x,y,d);await sleep(60);await fadeTo(0,250)}
 
 
 /* Retirer un héros de l’équipe (ballon optionnel au-dessus du joueur) */
 async function leave(id){const m=S.party.find(x=>x.id==id);if(!m||S.party.length<2)return;
- S.party=S.party.filter(x=>x!==m);se("Cancel1");await say("",nm(m)+" quitte l’équipe.")}
+ S.party=S.party.filter(x=>x!==m);se(SFX("cancel"));await say("",nm(m)+" quitte l’équipe.")}
 /* Événement interactif le plus proche (priorité à celui qu'on regarde) */
 function nearEv(){for(const k of[0,1,2,3,4]){const d=k?k-1:P.dir,nx=P.x+DX[d],ny=P.y+DY[d];
  for(const e of evs){const p=pg(e);if(p&&p.tr=="action"&&((e.x==nx&&e.y==ny)||(p.thr&&e.x==P.x&&e.y==P.y)))return{e,p,d}}}return null}
@@ -120,9 +120,9 @@ function nearEv(){for(const k of[0,1,2,3,4]){const d=k?k-1:P.dir,nx=P.x+DX[d],ny
 const hintKey=()=>padMode?padName(CFG.pad.ok[0]):touchMode?"!":keyName(CFG.keys.ok[0]);
 function drawHUD(){if(scene!="map"||busy||modals.length||!M)return;const n=nearEv(),z=CFG.tsize/100,tc=touchMode&&!padMode;
  if(n){const bx=n.e.x*32+16-CAM.x,by=n.e.y*32-CAM.y-(n.p.s?26:6),t=hintKey(),w=Math.max(26,t.length*11+16);
-  g.save();g.globalAlpha=.55+.25*Math.sin(performance.now()/180);rr(bx-w/2,by-14,w,24,12);g.fillStyle="rgba(20,30,60,.9)";g.fill();g.strokeStyle="#9cf";g.lineWidth=2;g.stroke();g.restore();tx(t,bx,by-11,"#fff",15,"center")}
+  g.save();g.globalAlpha=.55+.25*Math.sin(performance.now()/180);rr(bx-w/2,by-14,w,24,12);g.fillStyle=hexA(UT().deep,.92);g.fill();g.strokeStyle=UT().line;g.lineWidth=2;g.stroke();g.restore();tx(t,bx,by-11,"#fff",15,"center")}
  if(!tc)return;
  btn(VW-SAFE.r-62*z-10,SAFE.t+10,62*z,46*z,"☰","menu",{sq:1,sz:22});
  if(n)btn(VW-SAFE.r-150*z-14,VH-SAFE.b-76*z-16,150*z,56*z,"Interagir","ok",{sq:1});
  if(stick){const R=48*z,dx=stick.x-stick.ox,dy=stick.y-stick.oy,d=Math.min(Math.hypot(dx,dy),R)||1,a=Math.atan2(dy,dx);
-  g.save();g.globalAlpha=.35;g.fillStyle="#fff";g.beginPath();g.arc(stick.ox,stick.oy,R,0,7);g.fill();g.globalAlpha=.85;g.fillStyle="#9cf";g.beginPath();g.arc(stick.ox+Math.cos(a)*d,stick.oy+Math.sin(a)*d,R*.45,0,7);g.fill();g.restore()}}
+  g.save();g.globalAlpha=.35;g.fillStyle=UT().soft;g.beginPath();g.arc(stick.ox,stick.oy,R,0,7);g.fill();g.globalAlpha=.85;g.fillStyle=uiLight();g.beginPath();g.arc(stick.ox+Math.cos(a)*d,stick.oy+Math.sin(a)*d,R*.45,0,7);g.fill();g.restore()}}

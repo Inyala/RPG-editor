@@ -133,3 +133,30 @@ function poll(){
  /* Tampon d'entrée : une pression pendant un pas ou un fondu n'est pas perdue (mais jamais conservée à travers une fenêtre) */
  for(const k of["ok","menu","cancel"]){if(modals.length||busy)buf[k]=0;else if(trg[k])buf[k]=10;else if(buf[k]>0)buf[k]--}}
 const eat=k=>{const v=trg[k]||buf[k]>0;buf[k]=0;return v};
+
+/* ---------- Sons par défaut et interface (réglés dans Base > Système) ---------- */
+const SFXDEF={cursor:"Cursor1",ok:"Decision1",cancel:"Cancel1",buzzer:"Buzzer1",victory:"Victory1",gameover:"Gameover1",escape:"Run",damage:"Damage1",heal:"Heal1",item:"Item1",levelup:"Up1",coin:"Coin",teleport:"Teleport"};
+function SFX(k){return (SYS.sfx&&SYS.sfx[k])||SFXDEF[k]}
+const UI_PRESETS=[{id:"bleu",name:"Bleu nuit",top:"#22305a",bottom:"#0c122a"},{id:"bleu-violet",name:"Bleu vers violet",top:"#2f4fb8",bottom:"#6a2fb0"},{id:"violet",name:"Violet profond",top:"#5b2a9e",bottom:"#1d0f40"},{id:"ocean",name:"Océan",top:"#0f7a9a",bottom:"#072536"},{id:"vert",name:"Forêt",top:"#1f6b4a",bottom:"#0a2418"},{id:"rouge",name:"Rubis",top:"#8a1f2b",bottom:"#2a0a10"},{id:"or",name:"Or ancien",top:"#8a6a1f",bottom:"#2a1d07"},{id:"aurore",name:"Aurore (rose vers violet)",top:"#d0566a",bottom:"#4a1a6b"},{id:"gris",name:"Ardoise",top:"#3a3f4d",bottom:"#15171e"}];
+/* Réglages d'interface : ceux du jeu ; avant le chargement des données, ceux de la dernière partie (évite un flash bleu) */
+let _uiC=null;
+function uiSrc(){if(SYS&&SYS.ui)return SYS.ui;if(!_uiC){try{_uiC=JSON.parse(ls.get("rpgtheme")||"{}").ui||{}}catch(e){_uiC={}}}return _uiC}
+function uiPreset(){const u=uiSrc();if(u.top&&u.bottom)return{top:u.top,bottom:u.bottom};return UI_PRESETS.find(p=>p.id===u.preset)||UI_PRESETS[0]}
+
+/* Sauvegardes isolées par RPG : clé unique (Base > Clé de sauvegarde) */
+function slotKey(n){return "rpgslot"+(SYS.gid||"x")+"_"+n}
+
+/* Thème : couleur claire dérivée du préréglage (sélection, boutons tactiles, écran de chargement) et nom de la monnaie */
+function lightOf(top){const c=top.replace("#","");const r=parseInt(c.substr(0,2),16)/255,g=parseInt(c.substr(2,2),16)/255,b=parseInt(c.substr(4,2),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0,sa=0;const l=.74;if(d){sa=Math.min(1,Math.max(.7,d/(1-Math.abs(2*((mx+mn)/2)-1))));if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}else sa=.0;const k=(n)=>(n+h/30)%12,a=sa*Math.min(l,1-l);const f=(n)=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));const hx=x=>Math.round(x*255).toString(16).padStart(2,"0");return "#"+hx(f(0))+hx(f(8))+hx(f(4))}
+function uiRgba(a){const c=uiLight().slice(1);return "rgba("+parseInt(c.substr(0,2),16)+","+parseInt(c.substr(2,2),16)+","+parseInt(c.substr(4,2),16)+","+a+")"}
+function MONEY(){return (SYS&&SYS.money)||"po"}
+function uiLight(){return UT().light}
+/* ----- Thème complet : tout ce que le jeu dessine passe par UT() (couleurs de fenêtres, contours, boutons, barres PV / PM / XP) ----- */
+const hx2=h=>{h=String(h||"#000000").replace("#","");if(h.length==3)h=h.replace(/./g,"$&$&");return[parseInt(h.substr(0,2),16)||0,parseInt(h.substr(2,2),16)||0,parseInt(h.substr(4,2),16)||0]};
+const hexA=(h,a)=>{const c=hx2(h);return"rgba("+c[0]+","+c[1]+","+c[2]+","+a+")"};
+const mixHex=(a,b,t)=>{const p=hx2(a),q=hx2(b);return"#"+p.map((v,i)=>clamp(Math.round(v+(q[i]-v)*t),0,255).toString(16).padStart(2,"0")).join("")};
+let _utK=null,_utV=null;
+function UT(){const u=uiSrc(),k=JSON.stringify(u);if(k===_utK&&_utV)return _utV;_utK=k;
+ const p=uiPreset(),light=lightOf(p.top),ok=v=>/^#[0-9a-f]{6}$/i.test(v||"");
+ return _utV={top:p.top,bottom:p.bottom,light,line:ok(u.line)?u.line:light,soft:mixHex(light,"#ffffff",.55),text:mixHex(light,"#ffffff",.85),deep:mixHex(p.bottom,"#000000",.45),
+  hp:ok(u.hp)?u.hp:"#5cd05c",mp:ok(u.mp)?u.mp:"#4f8cff",xp:ok(u.xp)?u.xp:"#c9a227"}}

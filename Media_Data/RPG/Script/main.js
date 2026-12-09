@@ -15,10 +15,10 @@ async function loadData(){
  for(const k of["actors","items","skills","enemies","troops"])DB[k]=await j("Data/"+k+".json");
  try{DB.quests=await j("Data/quests.json")}catch(e){DB.quests=SYS.quests||{}} /* facultatif */
  MAPS={};setLoad(.2,"Chargement des cartes…");await Promise.all(SYS.maps.map(async id=>{MAPS[id]=await j("Map/"+id+".json")}));
- migrateData();if(SYS.title)document.title=SYS.title;for(const id in MAPS){const m=MAPS[id];m.w=Array.from(m.ground[0]).length;m.h=m.ground.length}}
+ migrateData();if(!/"classic"/.test(ls.get("rpgcfg")||""))CFG.classic=SYS.ui.style==="classic"?1:0;_uiC=null;ls.set("rpgtheme",JSON.stringify({t1:uiPreset().top,t2:uiPreset().bottom,tl:uiLight(),ui:SYS.ui||{}}));if(SYS.title)document.title=SYS.title;for(const id in MAPS){const m=MAPS[id];m.w=Array.from(m.ground[0]).length;m.h=m.ground.length}}
 /* Mise à jour automatique des données d'une ancienne version : on garde le contenu et on ajoute seulement les nouveautés (valeurs par défaut). */
-const DATA_VER=2;
-function migrateData(){const d={titleFg:"",titleFgMode:"stretch",full:0};for(const k in d)if(SYS[k]===undefined)SYS[k]=d[k];
+const DATA_VER=3;
+function migrateData(){const d={titleFg:"",titleFgMode:"stretch",full:0,sfx:{},ui:{style:"modern",preset:"bleu"}};for(const k in d)if(SYS[k]===undefined)SYS[k]=d[k];
  for(const id in MAPS){const m=MAPS[id];if(!m.layers&&m.objects){m.layers=[{n:"Couche objet 1",rows:m.objects}]}if(!m.layers)m.layers=[];m.events=m.events||[];for(const e of m.events)e.pages=e.pages||[{c:[]}]}
  SYS.ver=DATA_VER}
 function assetList(){const s=new Set(["System/Window","System/IconSet","System/Balloon","System/GameOver",SYS.titleBg]);if(SYS.titleFg)s.add(SYS.titleFg);if(SYS.end&&SYS.end.bg)s.add(SYS.end.bg);
@@ -34,7 +34,7 @@ async function title(){scene="title";M=null;B=null;bgm(SYS.bgm.title);bgs(null);
   if(i==0){await act(()=>startGame());return}
   if(i==1){const r=await slotScreen("load");if(r!=-1){S=r.d.S;await act(()=>startGame(true));return}}
   if(i==2)await settings()}}
-async function gameOver(){bgm(null);me("Gameover1");await fadeTo(1,600);scene="over";B=null;await fadeTo(0,400);await sleep(3500);await fadeTo(1,500);title()}
+async function gameOver(){bgm(null);me(SFX("gameover"));await fadeTo(1,600);scene="over";B=null;await fadeTo(0,400);await sleep(3500);await fadeTo(1,500);title()}
 
 /* Dessine une image en "cover" sur tout l'écran (aucune bande noire) */
 function cover(m,zoom=1){const s=Math.max(VW/m.naturalWidth,VH/m.naturalHeight)*zoom;g.drawImage(m,(VW-m.naturalWidth*s)/2,(VH-m.naturalHeight*s)/2,m.naturalWidth*s,m.naturalHeight*s)}
@@ -48,23 +48,23 @@ function drawTitle(){const m=img(SYS.titleBg),t=performance.now()/1000;
  const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,"rgba(0,0,10,.6)");gr.addColorStop(.5,"rgba(0,0,10,.1)");gr.addColorStop(1,"rgba(0,0,10,.85)");g.fillStyle=gr;g.fillRect(0,0,VW,VH);drawFg();
  ui(()=>{g.font="48px VLG,sans-serif";g.textAlign="center";g.textBaseline="top";g.lineJoin="round";g.lineWidth=7;g.strokeStyle="rgba(0,0,0,.85)";g.strokeText(SYS.title,W/2,90);
   const tg=g.createLinearGradient(0,90,0,145);tg.addColorStop(0,"#fff");tg.addColorStop(1,"#ffd27a");g.fillStyle=tg;g.fillText(SYS.title,W/2,90);
-  if(SYS.sub)tx(SYS.sub,W/2,150,"#cfe0ff",18,"center")})}
+  if(SYS.sub)tx(SYS.sub,W/2,150,uiLight(),18,"center")})}
 function drawLoading(){const t=performance.now()/1000,m=SYS.titleBg&&img(SYS.titleBg);
  if(m&&ok(m)){cover(m,1.05);g.fillStyle="rgba(0,0,12,.62)";g.fillRect(0,0,VW,VH);drawFg()}
- else{const gr=g.createRadialGradient(VW/2,VH*.4,10,VW/2,VH*.4,Math.max(VW,VH)*.7);gr.addColorStop(0,"#1b2a55");gr.addColorStop(1,"#05060f");g.fillStyle=gr;g.fillRect(0,0,VW,VH)}
+ else{const gr=g.createRadialGradient(VW/2,VH*.4,10,VW/2,VH*.4,Math.max(VW,VH)*.7);gr.addColorStop(0,UT().top);gr.addColorStop(1,UT().deep);g.fillStyle=gr;g.fillRect(0,0,VW,VH)}
  LOAD.p+=(LOAD.t-LOAD.p)*.1;if(LOAD.t-LOAD.p<.002)LOAD.p=LOAD.t;
  ui(()=>{const cx=W/2,done=LOAD.ready;
   g.font="40px VLG,sans-serif";g.textAlign="center";g.textBaseline="top";g.lineJoin="round";g.lineWidth=6;g.strokeStyle="rgba(0,0,0,.85)";
   const T=SYS.title||"Chargement";g.strokeText(T,cx,96);g.fillStyle="#fff";g.fillText(T,cx,96);
-  if(!done){const R=20,sy=200;g.save();g.translate(cx,sy);g.rotate(t*5);g.lineWidth=5;g.lineCap="round";g.strokeStyle="rgba(150,180,255,.25)";g.beginPath();g.arc(0,0,R,0,7);g.stroke();
-   g.strokeStyle="#9cf";g.beginPath();g.arc(0,0,R,0,1.6);g.stroke();g.restore()}
-  const bw=360,bx=cx-bw/2,by=300;g.fillStyle="rgba(0,0,0,.6)";rr(bx-3,by-3,bw+6,22,11);g.fill();g.strokeStyle="rgba(150,180,255,.6)";g.lineWidth=2;rr(bx-3,by-3,bw+6,22,11);g.stroke();
-  const k=LOAD.p*bw;if(k>1){const gr=g.createLinearGradient(bx,0,bx+bw,0);gr.addColorStop(0,"#4f8cff");gr.addColorStop(1,"#9fd0ff");g.fillStyle=gr;rr(bx,by,Math.max(k,16),16,8);g.fill();
+  if(!done){const R=20,sy=200;g.save();g.translate(cx,sy);g.rotate(t*5);g.lineWidth=5;g.lineCap="round";g.strokeStyle=hexA(UT().line,.25);g.beginPath();g.arc(0,0,R,0,7);g.stroke();
+   g.strokeStyle=uiLight();g.beginPath();g.arc(0,0,R,0,1.6);g.stroke();g.restore()}
+  const bw=360,bx=cx-bw/2,by=300;g.fillStyle="rgba(0,0,0,.6)";rr(bx-3,by-3,bw+6,22,11);g.fill();g.strokeStyle=hexA(UT().line,.6);g.lineWidth=2;rr(bx-3,by-3,bw+6,22,11);g.stroke();
+  const k=LOAD.p*bw;if(k>1){const gr=g.createLinearGradient(bx,0,bx+bw,0);gr.addColorStop(0,UT().line);gr.addColorStop(1,UT().soft);g.fillStyle=gr;rr(bx,by,Math.max(k,16),16,8);g.fill();
    g.save();rr(bx,by,Math.max(k,16),16,8);g.clip();g.fillStyle="rgba(255,255,255,.22)";g.fillRect(bx+((t*120)%(bw+60))-60,by,40,16);g.restore()}
   tx(Math.round(LOAD.p*100)+" %",cx,by+26,"#fff",20,"center");
   if(done){if(Math.floor(t*1.6)%2==0){const a=padMode?"Appuyez sur "+padName(CFG.pad.ok[0]):touchMode?"Touchez l’écran":"Appuyez sur "+keyName(CFG.keys.ok[0])+" ou cliquez";tx(a+" pour commencer",cx,by+58,"#ffd966",22,"center")}}
-  else tx(LOAD.label,cx,by+58,"#bcd",18,"center");
-  tx("Astuce : "+TIPS[Math.floor(t/4)%TIPS.length],cx,H-56,"#9fb0d8",15,"center")})}
+  else tx(LOAD.label,cx,by+58,UT().soft,18,"center");
+  tx("Astuce : "+TIPS[Math.floor(t/4)%TIPS.length],cx,H-56,UT().soft,15,"center")})}
 function drawError(){tx("Impossible de charger les données du jeu.",W/2,150,"#f99",24,"center");
  const l=location.protocol=="file:"?["Les navigateurs bloquent les fichiers JSON ouverts en double-clic.","Lancez le jeu avec Lancer.bat (Windows) ou lancer.sh (Mac / Linux)."]:[String(ERR&&ERR.message)];
  l.forEach((s,k)=>tx(s,W/2,210+k*30,"#fff",18,"center"))}
@@ -97,7 +97,7 @@ function loop(t){const dt=(t-last)/1000;last=t;poll();if(S&&(scene=="map"||scene
  setLoad(.03);
  try{await loadData()}catch(e){ERR=e;scene="error";return}
  if(SYS.full&&ls.get("rpgcfg")==null)CFG.full=1;
- preSE(["Cursor1","Decision1","Cancel1","Buzzer1","Damage1","Damage2","Item1","Coin","Up1","Teleport","Heal1","Equip1"]);preSE(Object.values(DB.skills).map(k=>k.se).filter(Boolean));
+ preSE([SFX("cursor"),SFX("ok"),SFX("cancel"),SFX("buzzer"),SFX("damage"),"Damage2",SFX("item"),SFX("coin"),SFX("levelup"),SFX("teleport"),SFX("heal"),"Equip1"]);preSE(Object.values(DB.skills).map(k=>k.se).filter(Boolean));
  const list=assetList();let d=0;setLoad(.3,"Chargement des images…");
  await Promise.all(list.map(s=>loadImg(s).then(()=>{d++;setLoad(.3+.7*d/list.length)})));
  setLoad(1,"Prêt !");while(LOAD.p<.995)await sleep(30);await sleep(250);
