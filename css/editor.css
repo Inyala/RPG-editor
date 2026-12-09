@@ -164,3 +164,17 @@ dialog.rt{width:min(96vw,1100px);height:92dvh}.rtwrap{max-height:none;height:cal
 body{padding-bottom:env(safe-area-inset-bottom)}
 
 .lyrow.sp{border-style:dashed;border-color:#d9a93a}.lyrow.sp.on{background:#3a3220;border-color:#ffd23a}.lyrow.sp small{font-size:11px;opacity:.8;padding-right:4px}
+
+/* v3 : onglets Audio / Interface */
+.uigrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:6px 0}
+.uigrid button{min-height:44px;color:#fff;text-shadow:0 1px 2px #000;font-weight:600}
+.uigrid button.on{outline:3px solid #fff}
+.uipick{display:flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;min-height:44px}
+.uipick input[type=color]{width:52px;height:36px;border:0;background:none;padding:0;cursor:pointer}
+.uiprev{height:72px;border-radius:12px;border:1px solid var(--bd);margin-top:10px;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 3px #000;font-weight:600}
+h4{margin:12px 0 4px}
+.uiprev2{border-radius:12px;margin-top:10px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;color:#fff;text-shadow:0 1px 3px #000;font-weight:600}
+.uibar{display:flex;align-items:center;gap:8px;font-size:13px}
+.uibar span{width:24px}
+.uibar b{flex:1;height:10px;border-radius:5px;background:rgba(0,0,0,.55);overflow:hidden;display:block}
+.uibar i{display:block;height:100%;border-radius:5px}
