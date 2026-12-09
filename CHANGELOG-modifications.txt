@@ -13,3 +13,36 @@ JEU (Media_Data/RPG/Script)
 - Ligne « Événements & Joueur » : boutons ▲ ▼ pour choisir sa hauteur parmi les couches.
 - Panneau des couches déplaçable par son titre (bureau).
 - Champ « Pas minimum avant une rencontre » dans l'onglet Combat de la carte.
+
+MODIFICATIONS (V3 – données version 3)
+
+DONNÉES (Base > Objets)
+- Case « Vendable chez le marchand » : décochée, le joueur ne peut pas revendre l'objet (il reste achetable). Champ nv=1.
+
+DONNÉES (Base > Système)
+- « Sons par défaut » (sfx) : curseur, validation, annulation, buzzer, victoire, game over, fuite. Vide = son d'origine.
+- « Interface du jeu » (ui) : style Moderne ou Classique ; « Couleurs des fenêtres » : 9 dégradés (du bleu au violet, rose vers violet, rubis, forêt, océan, or, ardoise…).
+- Le style par défaut est appliqué aux joueurs qui n'ont pas encore choisi leur réglage (Options > Style des fenêtres reste disponible).
+
+MISE À NIVEAU AUTOMATIQUE
+- Un projet V2 est mis à niveau à l'ouverture dans l'éditeur ET au chargement du jeu : sfx et ui ajoutés, rien d'autre modifié.
+
+JEU (Media_Data/RPG/Script)
+- core.js : SFX() et uiPreset() (lecture des réglages, repli sur les valeurs d'origine).
+- Les sons codés en dur (curseur, validation, annulation, buzzer, victoire, game over, fuite) passent par SFX().
+- ui.js : fenêtres modernes peintes avec le dégradé choisi.
+
+MODIFICATIONS (v3 – thème complet, icônes, boutique)
+
+JEU (Media_Data/RPG/Script)
+- Boutique : la description ne sort plus du cadre (retour à la ligne, taille réduite au besoin). La fenêtre de droite indique l'or ET la quantité possédée de l'objet sélectionné. Un objet sans prix n'affiche plus « undefined » (prix 0).
+- Listes : les icônes des objets sont de nouveau affichées (menu Objets, boutique, équipement). Un nom trop long est réduit puis coupé avec « … » pour ne jamais chevaucher la valeur à droite.
+- Thème : tout passe par UT() (core.js). Contours des fenêtres, curseur de sélection, boutons tactiles (☰, Interagir, ✕), stick virtuel, barres de défilement, curseurs des réglages, barre de progression des quêtes, barre de chargement, cartes de sauvegarde, bulle d'interaction : plus rien n'est figé en bleu.
+- Barres : PV, PM (menu, combat) et XP (statut) prennent les couleurs choisies. Les libellés « PV » / « PM » suivent la couleur de leur barre.
+- Le style Classique (Window.png) n'est pas recoloré (c'est une image).
+
+ÉDITEUR (Base > Système > Interface du jeu)
+- « Couleurs personnalisées » : haut / bas du dégradé (toutes les couleurs).
+- « Couleur des contours » (automatique selon le thème, ou libre).
+- « Barre de PV », « Barre de PM », « Barre d'XP » : couleur libre, bouton pour revenir à la valeur par défaut. Aperçu en direct.
+- Stockage : Data/system.json > ui : {top, bottom, line, hp, mp, xp} (tous facultatifs).
