@@ -553,5 +553,10 @@
   "dur": 4500,
   "bg": "",
   "me": ""
+ },
+ "sfx": {},
+ "ui": {
+  "style": "modern",
+  "preset": "bleu"
  }
 }
