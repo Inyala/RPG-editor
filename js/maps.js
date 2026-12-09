@@ -16,8 +16,8 @@ function spr(g,s,f,x,y,dir){const im=P.img('Graphics/Characters/'+s[0]);if(!im)r
 /* dessin d'une carte entière dans g : o.dim = couche active seule en pleine intensité, o.hide = couches masquées, o.ev = événements */
 function drawTiles(g,m,o={}){
  const w=m.ground[0].length,hh=m.ground.length,rowsDraw=(L,a)=>{g.globalAlpha=a;L.forEach((row,y)=>[...row].forEach((c,x)=>tile(g,P.sys.legend[c],x*TS,y*TS)));g.globalAlpha=1};
- g.fillStyle='#000';g.fillRect(0,0,w*TS,hh*TS);
- if(m.par&&m.par.i){const im=P.img('Graphics/Parallaxes/'+m.par.i);if(im){g.globalAlpha=.55;const s=Math.max(w*TS/im.naturalWidth,hh*TS/im.naturalHeight);g.drawImage(im,0,0,im.naturalWidth*s,im.naturalHeight*s);g.globalAlpha=1}}
+ if(!(m.par&&m.par.i)){g.fillStyle='#000';g.fillRect(0,0,w*TS,hh*TS)}
+ if(m.par&&m.par.i){const im=P.img('Graphics/Parallaxes/'+m.par.i),gp=$('cv').parentElement;if(gp){if(im&&im.naturalWidth){gp.style.backgroundImage='linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url('+im.src+')';gp.style.backgroundSize='auto,'+im.naturalWidth+'px '+im.naturalHeight+'px';gp.style.backgroundRepeat='repeat';gp.style.backgroundAttachment='local'}}}
  const al=li=>o.dim&&M.li!==li?.4:1;
  if(!(o.hide&&o.hide.g))rowsDraw(m.ground,al(-1));
  const evAt=m.evAt==null?m.layers.length:Math.min(m.evAt,m.layers.length);m.layers.forEach((l,i)=>{if(!(l.top||i>=evAt)&&!(o.hide&&o.hide[i]))rowsDraw(l.rows,al(i))});
@@ -39,7 +39,7 @@ function draw(){
   if(M.pv===false||!vis){g.fillStyle='rgba(60,140,255,.25)';g.fillRect(x+1,y+1,TS-2,TS-2);g.strokeStyle='#4af';g.lineWidth=2;g.strokeRect(x+1,y+1,TS-2,TS-2);g.fillStyle='#fff';g.font='10px Seg,sans-serif';g.fillText(i+1,x+3,y+11);}
   else{g.fillStyle='rgba(20,60,160,.85)';g.fillRect(x,y,12,10);g.fillStyle='#fff';g.font='9px Seg,sans-serif';g.fillText(i+1,x+2,y+8);}});
  top();
- g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.beginPath();
+ g.strokeStyle='rgba(150,150,150,.8)';g.lineWidth=1;g.beginPath();
  for(let x=0;x<=w;x++){g.moveTo(x*TS+.5,0);g.lineTo(x*TS+.5,hh*TS)}for(let y=0;y<=hh;y++){g.moveTo(0,y*TS+.5);g.lineTo(w*TS,y*TS+.5)}g.stroke();
  if(!M.hide.e)for(const ev of m.events||[])for(const p of ev.pages)if(p.wander&&p.wm==='path')drawRoute(g,p.rt,.55); // chemins prédéfinis des événements
  const s=P.sys.start;if(s.map===M.id&&(M.li===-2||M.tool==='start')){g.fillStyle='rgba(255,221,51,.28)';g.fillRect(s.x*TS+1,s.y*TS+1,TS-2,TS-2);g.strokeStyle='#fd3';g.lineWidth=2;g.strokeRect(s.x*TS+1,s.y*TS+1,TS-2,TS-2);g.fillStyle='#fd3';g.font='bold 20px Seg,sans-serif';g.fillText('\u2605',s.x*TS+8,s.y*TS+24)} // le joueur n'apparaît que sur la couche spéciale (ou avec l'outil Départ) ; ses réglages sont dans Propriétés
